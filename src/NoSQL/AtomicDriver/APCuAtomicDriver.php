@@ -2,6 +2,7 @@
 
 namespace Lucinda\Framework\NoSQL\AtomicDriver;
 
+use Lucinda\Framework\ConfigurationException;
 use Lucinda\NoSQL\OperationFailedException;
 use Lucinda\NoSQL\Vendor\APCu\Driver;
 use Lucinda\Framework\NoSQL\StorageObservation;
@@ -21,7 +22,7 @@ final class APCuAtomicDriver extends AbstractAtomicDriver
      *
      * @param Driver $driver Original APCu library driver
      * @param string $namespace Reserved atomic-record prefix
-     * @throws \LogicException If APCu is missing or disabled
+     * @throws ConfigurationException If APCu is missing or disabled
      */
     public function __construct(
         Driver $driver,
@@ -29,7 +30,9 @@ final class APCuAtomicDriver extends AbstractAtomicDriver
     ) {
         parent::__construct($driver, $namespace);
         if (!function_exists('apcu_enabled') || !apcu_enabled()) {
-            throw new \LogicException('APCu must be enabled for this runtime');
+            throw new ConfigurationException(
+                'APCu must be enabled for this runtime'
+            );
         }
     }
 

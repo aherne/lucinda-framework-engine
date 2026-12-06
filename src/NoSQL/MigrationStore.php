@@ -2,6 +2,7 @@
 
 namespace Lucinda\Framework\NoSQL;
 
+use Lucinda\Framework\Persistence\ContentionException;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Migration\Status;
 use Lucinda\Framework\Persistence\NoSqlExecutor;
@@ -38,7 +39,7 @@ final class MigrationStore
      *
      * @param VersionedValue $snapshot Current ledger observation
      * @return array<string, string> Stored status codes by migration class
-     * @throws \UnexpectedValueException If the ledger has malformed fields
+     * @throws RecordValidationException If the ledger has malformed fields
      */
     private function getRecords(VersionedValue $snapshot): array
     {
@@ -48,14 +49,14 @@ final class MigrationStore
         }
         $records = $values['records'] ?? null;
         if (!is_array($records)) {
-            throw new \UnexpectedValueException('Invalid migration ledger');
+            throw new RecordValidationException('Invalid migration ledger');
         }
         foreach ($records as $name => $value) {
             if (
                 !is_string($name) || !is_string($value)
                 || !in_array($value, ['1', '2', '3'], true)
             ) {
-                throw new \UnexpectedValueException('Invalid ledger field');
+                throw new RecordValidationException('Invalid ledger field');
             }
         }
         return $records;
@@ -77,7 +78,8 @@ final class MigrationStore
     /**
      * Initializes an absent ledger without replacing existing statuses
      *
-     * @throws \RuntimeException If excessive contention prevents initialization
+     * @throws ContentionException If excessive contention prevents
+     * initialization
      * @throws \Throwable If storage or validation fails
      *
      * @return void
@@ -94,7 +96,7 @@ final class MigrationStore
                 return;
             }
         }
-        throw new \RuntimeException('Ledger contention exceeded limit');
+        throw new ContentionException('Ledger contention exceeded limit');
     }
 
     /**
@@ -102,7 +104,7 @@ final class MigrationStore
      *
      * @param string $className Migration class to change
      * @param Status|null $status New status, null to remove the entry
-     * @throws \RuntimeException If excessive contention prevents the change
+     * @throws ContentionException If excessive contention prevents the change
      * @throws \Throwable If storage or validation fails
      *
      * @return void
@@ -124,7 +126,7 @@ final class MigrationStore
                 return;
             }
         }
-        throw new \RuntimeException('Ledger contention exceeded limit');
+        throw new ContentionException('Ledger contention exceeded limit');
     }
 
     /**

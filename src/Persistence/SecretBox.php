@@ -2,6 +2,9 @@
 
 namespace Lucinda\Framework\Persistence;
 
+use Lucinda\Framework\RandomGenerationException;
+use Lucinda\Framework\ConfigurationException;
+
 /**
  * Encrypts and authenticates MFA secrets using one instance-owned private key
  *
@@ -20,7 +23,8 @@ final class SecretBox
      * Captures the encryption key used by this MFA storage operation
      *
      * @param string|null $encodedKey Explicit base64 key or environment setting
-     * @throws \RuntimeException If the key is missing or has an invalid length
+     * @throws ConfigurationException If the key is missing or has an invalid
+     * length
      */
     public function __construct(?string $encodedKey = null)
     {
@@ -32,7 +36,7 @@ final class SecretBox
         }
         $key = base64_decode($encodedKey, true);
         if ($key === false || strlen($key) !== 32) {
-            throw new \RuntimeException(
+            throw new ConfigurationException(
                 'MFA_ENCRYPTION_KEY must encode exactly 32 private bytes'
             );
         }
@@ -44,12 +48,23 @@ final class SecretBox
      *
      * @param string $secret Plaintext Base32 TOTP secret
      * @return string Base64 nonce and authenticated ciphertext
-     * @throws \Throwable If secure nonce generation or encryption fails
+     * @throws RandomGenerationException If secure nonce generation fails
+     * @throws EncryptionException If encryption fails
      */
     public function encrypt(string $secret): string
     {
-        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        $cipher = sodium_crypto_secretbox($secret, $nonce, $this->key);
+        try {
+            $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+        } catch (\Random\RandomException $error) {
+            throw new RandomGenerationException(
+                'Cannot generate secure persistence state', 0, $error
+            );
+        }
+        try {
+            $cipher = sodium_crypto_secretbox($secret, $nonce, $this->key);
+        } catch (\SodiumException $error) {
+            throw new EncryptionException('Cannot encrypt secret', 0, $error);
+        }
         return base64_encode($nonce . $cipher);
     }
 
@@ -58,7 +73,7 @@ final class SecretBox
      *
      * @param string $encoded Base64 nonce and ciphertext from storage
      * @return string Authenticated plaintext Base32 TOTP secret
-     * @throws \UnexpectedValueException If encoding or authentication fails
+     * @throws EncryptionException If encoding or authentication fails
      */
     public function decrypt(string $encoded): string
     {
@@ -66,13 +81,17 @@ final class SecretBox
         $nonceSize = SODIUM_CRYPTO_SECRETBOX_NONCEBYTES;
         $minimumSize = $nonceSize + SODIUM_CRYPTO_SECRETBOX_MACBYTES;
         if ($data === false || strlen($data) < $minimumSize) {
-            throw new \UnexpectedValueException('Invalid MFA ciphertext');
+            throw new EncryptionException('Invalid MFA ciphertext');
         }
         $nonce = substr($data, 0, $nonceSize);
         $cipher = substr($data, $nonceSize);
-        $secret = sodium_crypto_secretbox_open($cipher, $nonce, $this->key);
+        try {
+            $secret = sodium_crypto_secretbox_open($cipher, $nonce, $this->key);
+        } catch (\SodiumException $error) {
+            throw new EncryptionException('Cannot decrypt secret', 0, $error);
+        }
         if ($secret === false) {
-            throw new \UnexpectedValueException(
+            throw new EncryptionException(
                 'MFA ciphertext authentication failed'
             );
         }

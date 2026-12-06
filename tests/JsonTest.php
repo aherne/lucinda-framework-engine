@@ -21,7 +21,7 @@ final class JsonTest
         try {
             $this->json->encode(INF);
             $invalidValueRejected = false;
-        } catch (\JsonException) {
+        } catch (\Lucinda\Framework\Json\EncodingException) {
             $invalidValueRejected = true;
         }
 
@@ -40,7 +40,7 @@ final class JsonTest
         try {
             $this->json->decode('{"invalid":}');
             $malformedDocumentRejected = false;
-        } catch (\JsonException) {
+        } catch (\Lucinda\Framework\Json\DecodingException) {
             $malformedDocumentRejected = true;
         }
 

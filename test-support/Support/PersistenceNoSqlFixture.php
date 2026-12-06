@@ -2,6 +2,7 @@
 
 namespace Test\Lucinda\Framework\Support;
 
+use Lucinda\UnitTest\FixtureException;
 use Lucinda\Framework\NoSQL\AtomicDriver;
 use Lucinda\Framework\NoSQL\MigrationStore;
 use Lucinda\Framework\NoSQL\RepresentationStore;
@@ -54,7 +55,7 @@ final class PersistenceNoSqlFixture
             'migration' => $this->migration($method),
             'representation' => $this->representation(),
             'session' => $this->session($method),
-            default => throw new \RuntimeException('Unknown persistence test group'),
+            default => throw new FixtureException('Unknown persistence test group'),
         };
         return $this->checks;
     }

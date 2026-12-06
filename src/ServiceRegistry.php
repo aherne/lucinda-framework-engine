@@ -32,12 +32,13 @@ final class ServiceRegistry
      *
      * @param string $id Identifier to look up
      * @return object Registered service instance
-     * @throws \RuntimeException If the identifier has no registered service
+     * @throws ServiceNotFoundException If the identifier has no registered
+     * service
      */
     public static function get(string $id): object
     {
         if (!isset(self::$services[$id])) {
-            throw new \RuntimeException("Service not registered: ".$id);
+            throw new ServiceNotFoundException("Service not registered: ".$id);
         }
         return self::$services[$id];
     }
@@ -56,7 +57,8 @@ final class ServiceRegistry
     /**
      * Removes one registered service or clears the entire registry
      *
-     * @param string|null $id Identifier to remove, or null to remove every service
+     * @param string|null $id Identifier to remove, or null to remove every
+     * service
      */
     public static function clear(?string $id = null): void
     {

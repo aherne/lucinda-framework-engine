@@ -2,6 +2,7 @@
 
 namespace Test\Lucinda\Framework\NoSQL;
 
+use Lucinda\UnitTest\FixtureException;
 use Lucinda\Framework\NoSQL\AtomicDriver;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\NoSQL\KeyNotFoundException;
@@ -52,13 +53,13 @@ final class AtomicDriverContract
      *
      * @param bool $condition Observed assertion result
      * @param string $message Failure description
-     * @throws \RuntimeException If the invariant fails
+     * @throws FixtureException If the invariant fails
      */
     private function check(bool $condition, string $message): void
     {
         $this->count++;
         if (!$condition) {
-            throw new \RuntimeException($message);
+            throw new FixtureException($message);
         }
     }
 
@@ -142,7 +143,7 @@ final class AtomicDriverContract
         $rejected = false;
         try {
             $this->driver->compareAndSwap($foreign, 'foreign', 0);
-        } catch (\InvalidArgumentException) {
+        } catch (\Lucinda\Framework\NoSQL\AtomicOperationException) {
             $rejected = true;
         }
         $this->check($rejected, 'Snapshots belong to the issuing adapter');
@@ -150,7 +151,7 @@ final class AtomicDriverContract
         $rejected = false;
         try {
             $this->driver->compareAndDelete($forged);
-        } catch (\InvalidArgumentException) {
+        } catch (\Lucinda\Framework\NoSQL\AtomicOperationException) {
             $rejected = true;
         }
         $this->check($rejected, 'Fabricated snapshots are rejected');
@@ -193,7 +194,7 @@ final class AtomicDriverContract
         $rejected = false;
         try {
             $this->driver->set($key, new \stdClass());
-        } catch (\InvalidArgumentException) {
+        } catch (\Lucinda\Framework\NoSQL\RecordValidationException) {
             $rejected = true;
         }
         $this->check(
@@ -203,7 +204,7 @@ final class AtomicDriverContract
         $rejected = false;
         try {
             $this->driver->set($key, 'invalid', -1);
-        } catch (\InvalidArgumentException) {
+        } catch (\Lucinda\Framework\NoSQL\AtomicOperationException) {
             $rejected = true;
         }
         $this->check($rejected, 'Negative expiration is rejected');

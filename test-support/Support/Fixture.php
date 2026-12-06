@@ -2,6 +2,7 @@
 
 namespace Test\Lucinda\Framework\Support;
 
+use Lucinda\UnitTest\FixtureException;
 use Lucinda\STDOUT\Request;
 
 final class Fixture
@@ -13,17 +14,17 @@ final class Fixture
     public static function node(string $fixture): \SimpleXMLElement
     {
         if (!preg_match('/\A[a-z0-9-]+\z/', $fixture)) {
-            throw new \InvalidArgumentException("Invalid XML test fixture name: ".$fixture);
+            throw new FixtureException("Invalid XML test fixture name: ".$fixture);
         }
 
         $matches = self::document()->xpath("//*[@fixture='".$fixture."']");
         if (empty($matches)) {
-            throw new \RuntimeException("Unknown XML test fixture: ".$fixture);
+            throw new FixtureException("Unknown XML test fixture: ".$fixture);
         }
 
         $xml = $matches[0]->asXML();
         if ($xml === false) {
-            throw new \RuntimeException("Unable to copy XML test fixture: ".$fixture);
+            throw new FixtureException("Unable to copy XML test fixture: ".$fixture);
         }
 
         $node = new \SimpleXMLElement($xml);
@@ -71,7 +72,7 @@ final class Fixture
         if (self::$document === null) {
             $document = simplexml_load_file(self::XML_FILE, \SimpleXMLElement::class, LIBXML_NONET);
             if ($document === false) {
-                throw new \RuntimeException("Unable to load XML test fixtures");
+                throw new FixtureException("Unable to load XML test fixtures");
             }
             self::$document = $document;
         }

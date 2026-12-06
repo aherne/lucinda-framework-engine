@@ -2,6 +2,8 @@
 
 namespace Lucinda\Framework\Persistence\Locking;
 
+use Lucinda\Framework\Json\EncodingException;
+use Lucinda\Framework\ConfigurationException;
 use Lucinda\Framework\Persistence\Queries\Locks\AcquireLock;
 use Lucinda\Framework\Persistence\Queries\Locks\ReleaseLock;
 use Lucinda\Framework\Persistence\SqlExecutor;
@@ -35,7 +37,7 @@ final class SqlLock implements Lock
      * @param SqlExecutor $sql Executor shared with the protected operation
      * @param string $namespace Namespace for this caller's lock identities
      * @param int $timeout Maximum acquisition wait in seconds
-     * @throws \InvalidArgumentException If namespace or timeout is invalid
+     * @throws ConfigurationException If namespace or timeout is invalid
      */
     public function __construct(
         SqlExecutor $sql,
@@ -43,7 +45,7 @@ final class SqlLock implements Lock
         int $timeout = 10
     ) {
         if ($namespace === '' || $timeout < 0) {
-            throw new \InvalidArgumentException('Invalid SQL lock policy');
+            throw new ConfigurationException('Invalid SQL lock policy');
         }
         $this->sql = $sql;
         $this->namespace = $namespace;
@@ -54,15 +56,22 @@ final class SqlLock implements Lock
      * Acquires the requested identity without reentering an already owned lock
      *
      * @param string $identity Identity protected by the coordinating caller
-     * @throws \RuntimeException If the acquisition times out
+     * @throws LockOwnershipException|LockTimeoutException If the acquisition
+     * times out
      * @throws \Throwable If immediate persistence or database access fails
      */
     public function acquire(string $identity): void
     {
-        $name = hash(
-            'sha256',
-            json_encode([$this->namespace, $identity], JSON_THROW_ON_ERROR)
-        );
+        try {
+            $name = hash(
+                'sha256',
+                json_encode([$this->namespace, $identity], JSON_THROW_ON_ERROR)
+            );
+        } catch (\JsonException $error) {
+            throw new EncodingException(
+                'Cannot encode lock identity', 0, $error
+            );
+        }
         if ($name === $this->name) {
             return;
         }
@@ -82,13 +91,14 @@ final class SqlLock implements Lock
             }
             usleep((int) min(10000, ceil($remaining / 1000)));
         } while (true);
-        throw new \RuntimeException('SQL lock acquisition timed out');
+        throw new LockTimeoutException('SQL lock acquisition timed out');
     }
 
     /**
      * Releases the advisory lock owned by this instance and connection
      *
-     * @throws \RuntimeException If ownership cannot be confirmed on release
+     * @throws LockOwnershipException|LockTimeoutException If ownership cannot
+     * be confirmed on release
      * @throws \Throwable If the release operation fails
      */
     public function release(): void
@@ -99,7 +109,7 @@ final class SqlLock implements Lock
         $query = new ReleaseLock($this->sql->getVendor(), $this->name);
         $value = $this->sql->read($query)->toValue(DataType::INTEGER);
         if ($value === null || $value !== 1) {
-            throw new \RuntimeException('SQL lock ownership was lost');
+            throw new LockOwnershipException('SQL lock ownership was lost');
         }
         $this->name = null;
     }

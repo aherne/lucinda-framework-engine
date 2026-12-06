@@ -2,6 +2,7 @@
 
 namespace Test\Lucinda\Framework\Support;
 
+use Lucinda\UnitTest\FixtureException;
 use Lucinda\SQL\Connection;
 use Lucinda\SQL\DataSource;
 use Lucinda\SQL\StatementResults;
@@ -25,16 +26,17 @@ final class SqlFixture
     private mixed $server = null;
 
     /**
-     * Initializes a private data directory and starts its foreground MySQL server
+     * Initializes a private data directory and starts its foreground MySQL
+     * server
      *
-     * @throws \RuntimeException If MySQL cannot be found, initialized or started
+     * @throws FixtureException If MySQL cannot be found, initialized or started
      */
     private function __construct()
     {
         $serverBinary = $this->getServerBinary();
         $this->directory = sys_get_temp_dir() . '/framework-sql-test-' . bin2hex(random_bytes(12));
         if (!mkdir($this->directory, 0700) || !mkdir($this->directory . '/data', 0700)) {
-            throw new \RuntimeException('Cannot create private SQL fixture');
+            throw new FixtureException('Cannot create private SQL fixture');
         }
         try {
             $process = proc_open([
@@ -47,7 +49,7 @@ final class SqlFixture
                 2 => ['file', $this->directory . '/initialize.out', 'a'],
             ], $pipes);
             if (!is_resource($process) || proc_close($process) !== 0) {
-                throw new \RuntimeException('Private MySQL initialization failed');
+                throw new FixtureException('Private MySQL initialization failed');
             }
             $this->server = proc_open([
                 $serverBinary, '--no-defaults',
@@ -62,22 +64,22 @@ final class SqlFixture
                 2 => ['file', '/dev/null', 'w'],
             ], $pipes);
             if (!is_resource($this->server)) {
-                throw new \RuntimeException('Cannot start private MySQL');
+                throw new FixtureException('Cannot start private MySQL');
             }
             $deadline = microtime(true) + 20;
             do {
                 try {
                     $pdo = $this->pdo(false);
-                    $pdo->exec('CREATE DATABASE framework_tests');
+                    $pdo->exec('CREATE DATABASE framework_dao_test_engine');
                     return;
                 } catch (\PDOException) {
                     if (!proc_get_status($this->server)['running']) {
-                        throw new \RuntimeException('Private MySQL stopped during startup');
+                        throw new FixtureException('Private MySQL stopped during startup');
                     }
                     usleep(50000);
                 }
             } while (microtime(true) < $deadline);
-            throw new \RuntimeException('Private MySQL startup timed out');
+            throw new FixtureException('Private MySQL startup timed out');
         } catch (\Throwable $error) {
             $this->close();
             throw $error;
@@ -85,10 +87,11 @@ final class SqlFixture
     }
 
     /**
-     * Finds the MySQL server executable in PATH or the conventional Linux directory
+     * Finds the MySQL server executable in PATH or the conventional Linux
+     * directory
      *
      * @return string Executable path used for initialization and server startup
-     * @throws \RuntimeException If no executable mysqld is available
+     * @throws FixtureException If no executable mysqld is available
      */
     private function getServerBinary(): string
     {
@@ -100,14 +103,15 @@ final class SqlFixture
                 return $candidate;
             }
         }
-        throw new \RuntimeException('Cannot find mysqld: install MySQL and add its bin directory to PATH');
+        throw new FixtureException('Cannot find mysqld: install MySQL and add its bin directory to PATH');
     }
 
     /**
      * Retains one isolated server across test cases in this PHP process
      *
      * @return self Shared fixture owning this runtime's private MySQL server
-     * @throws \RuntimeException If the private server cannot be initialized or started
+     * @throws FixtureException If the private server cannot be initialized or
+     * started
      */
     public static function instance(): self
     {
@@ -125,7 +129,7 @@ final class SqlFixture
     {
         return new \PDO(
             'mysql:unix_socket=' . $this->directory . '/mysql.sock'
-                . ($withSchema ? ';dbname=framework_tests' : ''),
+                . ($withSchema ? ';dbname=framework_dao_test_engine' : ''),
             'root',
             '',
             [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_EMULATE_PREPARES => false]
@@ -133,9 +137,11 @@ final class SqlFixture
     }
 
     /**
-     * Injects a real fixture PDO without requiring socket configuration in the library API
+     * Injects a real fixture PDO without requiring socket configuration in the
+     * library API
      *
-     * @return Connection SQL library connection bound to the private test schema
+     * @return Connection SQL library connection bound to the private test
+     * schema
      * @throws \PDOException If the native connection cannot be established
      */
     public function connection(): Connection
@@ -145,7 +151,7 @@ final class SqlFixture
         (new \ReflectionProperty(Connection::class, 'dataSource'))->setValue(
             $connection,
             new DataSource(new \SimpleXMLElement(
-                '<server driver="mysql" host="localhost" username="root" schema="framework_tests"/>'
+                '<server driver="mysql" host="localhost" username="root" schema="framework_dao_test_engine"/>'
             ))
         );
         return $connection;
@@ -156,7 +162,8 @@ final class SqlFixture
      *
      * @param string $sql SQL query to execute against the private test schema
      * @return StatementResults Query results retaining their native connection
-     * @throws \RuntimeException If the private server cannot be initialized or started
+     * @throws FixtureException If the private server cannot be initialized or
+     * started
      * @throws \PDOException If the connection or query fails
      */
     public static function results(string $sql): StatementResults
@@ -197,7 +204,8 @@ final class SqlFixture
     }
 
     /**
-     * Releases the private server and temporary files when the fixture leaves scope
+     * Releases the private server and temporary files when the fixture leaves
+     * scope
      */
     public function __destruct()
     {

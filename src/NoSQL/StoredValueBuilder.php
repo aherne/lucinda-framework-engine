@@ -38,12 +38,12 @@ final class StoredValueBuilder
         try {
             $data = json_decode($this->source, true, 512, JSON_THROW_ON_ERROR);
             if (!is_array($data) || $this->isDataInvalid($data)) {
-                throw new \InvalidArgumentException('Invalid record fields');
+                throw new RecordValidationException('Invalid record fields');
             }
             
             $bytes = base64_decode($data['payload'], true);
             if ($bytes === false) {
-                throw new \InvalidArgumentException('Invalid payload bytes');
+                throw new RecordValidationException('Invalid payload bytes');
             }
 
             $value = @unserialize($bytes, [
@@ -51,7 +51,7 @@ final class StoredValueBuilder
                 'max_depth' => 128,
             ]);
             if ($value === false && $bytes !== 'b:0;') {
-                throw new \InvalidArgumentException('Invalid payload value');
+                throw new RecordValidationException('Invalid payload value');
             }
 
             $record = new StoredValue(
@@ -63,7 +63,7 @@ final class StoredValueBuilder
             $record->validate();
 
             return $record;
-        } catch (\JsonException | \InvalidArgumentException $error) {
+        } catch (\JsonException | RecordValidationException $error) {
             throw new OperationFailedException(
                 'Invalid atomic storage record',
                 0,

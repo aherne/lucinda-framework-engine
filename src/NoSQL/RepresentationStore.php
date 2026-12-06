@@ -2,6 +2,8 @@
 
 namespace Lucinda\Framework\NoSQL;
 
+use Lucinda\Framework\Persistence\ContentionException;
+use Lucinda\Framework\ConfigurationException;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
 use Lucinda\Framework\Persistence\NoSqlExecutor;
@@ -27,14 +29,14 @@ final class RepresentationStore
      *
      * @param NoSqlExecutor $executor Shared connection and namespace
      * @param int $lifetime Positive retention lifetime in seconds
-     * @throws \InvalidArgumentException If the lifetime is not positive
+     * @throws ConfigurationException If the lifetime is not positive
      */
     public function __construct(
         NoSqlExecutor $executor,
         int $lifetime = 86400
     ) {
         if ($lifetime < 1) {
-            throw new \InvalidArgumentException('Invalid retention lifetime');
+            throw new ConfigurationException('Invalid retention lifetime');
         }
         $this->executor = $executor;
         $this->lifetime = $lifetime;
@@ -45,7 +47,8 @@ final class RepresentationStore
      *
      * @param string $identity Host and rendered representation identity
      * @return int Unix timestamp of the retained first observation
-     * @throws \RuntimeException If excessive contention prevents initialization
+     * @throws ContentionException If excessive contention prevents
+     * initialization
      * @throws \Throwable If storage or validation fails
      */
     public function getTime(string $identity): int
@@ -61,10 +64,14 @@ final class RepresentationStore
             if ($values !== []) {
                 $row = new Row($values, new ParametersValidator());
                 $expires = $row->getInteger('expires')
-                    ?? throw new \UnexpectedValueException('Null representation expiry');
+                    ?? throw new RecordValidationException(
+                        'Null representation expiry'
+                    );
                 if ($expires > $now) {
                     return $row->getInteger('time')
-                        ?? throw new \UnexpectedValueException('Null representation time');
+                        ?? throw new RecordValidationException(
+                            'Null representation time'
+                        );
                 }
             }
             if (
@@ -76,6 +83,8 @@ final class RepresentationStore
                 return $now;
             }
         }
-        throw new \RuntimeException('Representation contention exceeded limit');
+        throw new ContentionException(
+            'Representation contention exceeded limit'
+        );
     }
 }

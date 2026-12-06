@@ -2,14 +2,15 @@
 
 namespace Lucinda\Framework\Persistence\Results;
 
+use Lucinda\Framework\Persistence\ResultException;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
 use Lucinda\SQL\DataType;
 use Lucinda\SQL\StatementResults;
-use UnexpectedValueException;
 
 /**
- * Consumes selected results as typed values, maps and validated row projections.
+ * Consumes selected results as typed values, maps and validated row
+ * projections.
  */
 final class Read
 {
@@ -45,7 +46,8 @@ final class Read
     }
 
     /**
-     * Validates the remaining first-column values while retaining order and nulls.
+     * Validates the remaining first-column values while retaining order and
+     * nulls.
      *
      * @param Lucinda\SQL\DataType $dataType Explicit expected SQL value type.
      * @return list<mixed> Normalized values, including SQL NULL.
@@ -65,8 +67,10 @@ final class Read
      *
      * @param string $keyColumn Selected column providing each map key.
      * @param string $valueColumn Selected column providing each map value.
-     * @param Lucinda\SQL\DataType $dataTypeKey Expected map key type, restricted to integers or strings.
-     * @param Lucinda\SQL\DataType $dataTypeValue Expected type of each non-null mapped value.
+     * @param Lucinda\SQL\DataType $dataTypeKey Expected map key type,
+     * restricted to integers or strings.
+     * @param Lucinda\SQL\DataType $dataTypeValue Expected type of each non-null
+     * mapped value.
      * @return array<int|string, mixed> Values indexed by normalized keys.
      */
     public function toMap(
@@ -77,15 +81,17 @@ final class Read
         ): array
     {
         if ($dataTypeKey !== DataType::STRING && $dataTypeKey !== DataType::INTEGER) {
-            throw new UnexpectedValueException("Only integers and strings are allowed to be keys");
+            throw new ResultException(
+                "Only integers and strings are allowed to be keys"
+            );
         }
         $output = [];
         while ($row = $this->statementResults->toRow()) {
             if (!array_key_exists($keyColumn, $row)) {
-                throw new UnexpectedValueException("Row contains no key column");
+                throw new ResultException("Row contains no key column");
             }
             if (!array_key_exists($valueColumn, $row)) {
-                throw new UnexpectedValueException("Row contains no value column");
+                throw new ResultException("Row contains no value column");
             }
             $key = $row[$keyColumn];
             $value = $row[$valueColumn];
@@ -99,7 +105,8 @@ final class Read
     }
 
     /**
-     * Wraps the next projection as a typed row, returning null at end of results.
+     * Wraps the next projection as a typed row, returning null at end of
+     * results.
      *
      * @return ?Lucinda\Framework\Persistence\Builders\Row
      */
@@ -110,9 +117,11 @@ final class Read
     }
 
     /**
-     * Traverses the remaining result set and retains every projection as a typed row.
+     * Traverses the remaining result set and retains every projection as a
+     * typed row.
      *
-     * @return list<\Lucinda\Framework\Persistence\Builders\Row> Rows in result-set order.
+     * @return list<\Lucinda\Framework\Persistence\Builders\Row> Rows in
+     * result-set order.
      */
     public function toList(): array
     {

@@ -2,6 +2,8 @@
 
 namespace Lucinda\Framework\NoSQL;
 
+use Lucinda\Framework\ConfigurationException;
+
 /**
  * Owns the NoSQL key namespace for one application and environment
  *
@@ -19,12 +21,12 @@ final class Keyspace
      * Captures a nonempty NoSQL namespace
      *
      * @param string $prefix Application-specific key prefix
-     * @throws \InvalidArgumentException If the prefix is empty
+     * @throws ConfigurationException If the prefix is empty
      */
     public function __construct(string $prefix)
     {
         if ($prefix === '') {
-            throw new \InvalidArgumentException('NoSQL namespace is empty');
+            throw new ConfigurationException('NoSQL namespace is empty');
         }
         $this->prefix = $prefix;
     }

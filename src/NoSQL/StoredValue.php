@@ -88,7 +88,7 @@ final class StoredValue
     /**
      * Validates metadata and every nested payload value
      *
-     * @throws \InvalidArgumentException If metadata or payload is unsupported
+     * @throws RecordValidationException If metadata or payload is unsupported
      *
      * @return void
      */
@@ -98,7 +98,7 @@ final class StoredValue
             $this->version === '' || !is_finite($this->expiresAt)
             || $this->expiresAt < 0
         ) {
-            throw new \InvalidArgumentException('Invalid atomic metadata');
+            throw new RecordValidationException('Invalid atomic metadata');
         }
         $this->validateValue($this->value, 0);
     }
@@ -108,7 +108,7 @@ final class StoredValue
      *
      * @param mixed $value Value reached within this payload
      * @param int $depth Current nesting depth
-     * @throws \InvalidArgumentException If the value cannot be stored safely
+     * @throws RecordValidationException If the value cannot be stored safely
      *
      * @return void
      */
@@ -118,7 +118,7 @@ final class StoredValue
             $depth > 64 || (!is_scalar($value) && $value !== null
                 && !is_array($value))
         ) {
-            throw new \InvalidArgumentException('Unsupported atomic value');
+            throw new RecordValidationException('Unsupported atomic value');
         }
         if (is_array($value)) {
             foreach ($value as $item) {
@@ -131,18 +131,24 @@ final class StoredValue
      * Encodes the complete record without losing binary payload bytes
      *
      * @return string Storage representation understood only by the adapters
-     * @throws \InvalidArgumentException If metadata or payload is invalid
+     * @throws RecordValidationException If metadata or payload is invalid
      * @throws \JsonException If encoding fails
      */
     public function encode(): string
     {
         $this->validate();
-        return json_encode([
-            'format' => 1,
-            'version' => $this->version,
-            'expires' => $this->expiresAt,
-            'deleted' => $this->deleted,
-            'payload' => base64_encode(serialize($this->value)),
-        ], JSON_THROW_ON_ERROR);
+        try {
+            return json_encode([
+                'format' => 1,
+                'version' => $this->version,
+                'expires' => $this->expiresAt,
+                'deleted' => $this->deleted,
+                'payload' => base64_encode(serialize($this->value)),
+            ], JSON_THROW_ON_ERROR);
+        } catch (\JsonException $error) {
+            throw new RecordValidationException(
+                'Cannot encode atomic record', 0, $error
+            );
+        }
     }
 }

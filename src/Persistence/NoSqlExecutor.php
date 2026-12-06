@@ -2,6 +2,8 @@
 
 namespace Lucinda\Framework\Persistence;
 
+use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\NoSQL\RecordValidationException;
 use Lucinda\Framework\NoSQL\AtomicDriver;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Framework\NoSQL\Keyspace;
@@ -64,7 +66,7 @@ final class NoSqlExecutor
     {
         $result = $this->driver->getVersioned($key);
         if ($result->exists() && !is_array($result->getValue())) {
-            throw new \UnexpectedValueException('Expected a NoSQL record');
+            throw new RecordValidationException('Expected a NoSQL record');
         }
         return $result;
     }
@@ -76,7 +78,7 @@ final class NoSqlExecutor
      * @param array<string, mixed> $values Replacement record fields
      * @param int $lifetime Retention in seconds, zero for no expiration
      * @return bool True when accepted, false when the caller must retry
-     * @throws \InvalidArgumentException If retention is negative
+     * @throws ConfigurationException If retention is negative
      * @throws \Throwable If validation or storage fails
      */
     public function replace(
@@ -85,7 +87,7 @@ final class NoSqlExecutor
         int $lifetime = 0
     ): bool {
         if ($lifetime < 0) {
-            throw new \InvalidArgumentException('Negative record lifetime');
+            throw new ConfigurationException('Negative record lifetime');
         }
         return $this->driver->compareAndSwap(
             $snapshot,

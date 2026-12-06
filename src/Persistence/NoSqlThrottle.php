@@ -2,6 +2,8 @@
 
 namespace Lucinda\Framework\Persistence;
 
+use Lucinda\Framework\NoSQL\RecordValidationException;
+use Lucinda\Framework\ConfigurationException;
 use Lucinda\Framework\Persistence\ThrottleBucket;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
@@ -35,7 +37,7 @@ final class NoSqlThrottle
      * @param string $scope Authentication operation name
      * @param int $limit Failure threshold for one window
      * @param int $period Window lifetime in seconds
-     * @throws \InvalidArgumentException If the policy contains invalid values
+     * @throws ConfigurationException If the policy contains invalid values
      */
     public function __construct(
         NoSqlExecutor $executor,
@@ -44,7 +46,7 @@ final class NoSqlThrottle
         int $period = 900
     ) {
         if ($limit < 1 || $period < 1) {
-            throw new \InvalidArgumentException('Invalid throttle policy');
+            throw new ConfigurationException('Invalid throttle policy');
         }
         $this->executor = $executor;
         $this->scope = $scope;
@@ -73,7 +75,7 @@ final class NoSqlThrottle
      *
      * @param string $subject Submitted identity for this scope
      * @param string $ip Client address supplied by the request
-     * @throws \RuntimeException If contention prevents recording the attempt
+     * @throws ContentionException If contention prevents recording the attempt
      * @throws \Throwable If storage or record validation fails
      */
     public function penalize(string $subject, string $ip): void
@@ -88,9 +90,13 @@ final class NoSqlThrottle
             if ($values !== []) {
                 $row = new Row($values, new ParametersValidator());
                 $storedExpires = $row->getInteger('expires')
-                    ?? throw new \UnexpectedValueException('Null throttle expiry');
+                    ?? throw new RecordValidationException(
+                        'Null throttle expiry'
+                    );
                 $storedCount = $row->getInteger('attempts')
-                    ?? throw new \UnexpectedValueException('Null throttle attempts');
+                    ?? throw new RecordValidationException(
+                        'Null throttle attempts'
+                    );
                 if ($storedExpires > $now) {
                     $expires = $storedExpires;
                     $count = min($storedCount + 1, 1000000);
@@ -105,7 +111,7 @@ final class NoSqlThrottle
                 return;
             }
         }
-        throw new \RuntimeException('Throttle contention exceeded limit');
+        throw new ContentionException('Throttle contention exceeded limit');
     }
 
     /**
@@ -125,12 +131,12 @@ final class NoSqlThrottle
         }
         $row = new Row($values, new ParametersValidator());
         $expires = $row->getInteger('expires')
-            ?? throw new \UnexpectedValueException('Null throttle expiry');
+            ?? throw new RecordValidationException('Null throttle expiry');
         if ($expires <= time()) {
             return false;
         }
         $attempts = $row->getInteger('attempts')
-            ?? throw new \UnexpectedValueException('Null throttle attempts');
+            ?? throw new RecordValidationException('Null throttle attempts');
         return $attempts >= $this->limit;
     }
 }

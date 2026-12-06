@@ -2,6 +2,9 @@
 
 namespace Lucinda\Framework\NoSQL\AtomicDriver;
 
+use Lucinda\Framework\RandomGenerationException;
+use Lucinda\Framework\NoSQL\AtomicOperationException;
+use Lucinda\Framework\ConfigurationException;
 use Lucinda\NoSQL\Driver;
 use Lucinda\NoSQL\KeyNotFoundException;
 use Lucinda\NoSQL\OperationFailedException;
@@ -34,12 +37,13 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
      *
      * @param Driver $driver Existing unmodified library driver
      * @param string $namespace Nonempty physical key prefix
-     * @throws \InvalidArgumentException If the namespace is empty
+     * @throws AtomicOperationException|ConfigurationException If the namespace
+     * is empty
      */
     protected function __construct(Driver $driver, string $namespace)
     {
         if ($namespace === '') {
-            throw new \InvalidArgumentException('Atomic namespace is empty');
+            throw new ConfigurationException('Atomic namespace is empty');
         }
         $this->driver = $driver;
         $this->namespace = $namespace;
@@ -75,13 +79,14 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
      *
      * @param string $key Logical identity inside the reserved namespace
      * @return VersionedValue Observation owned by this adapter instance
-     * @throws \InvalidArgumentException If the logical key is empty
+     * @throws AtomicOperationException|ConfigurationException If the logical
+     * key is empty
      * @throws OperationFailedException If storage or record decoding fails
      */
     final public function getVersioned(string $key): VersionedValue
     {
         if ($key === '') {
-            throw new \InvalidArgumentException('Atomic key is empty');
+            throw new AtomicOperationException('Atomic key is empty');
         }
         $stored = $this->readStorage($this->namespace . $key);
         $record = null;
@@ -108,13 +113,14 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
      *
      * @param VersionedValue $expected Public observation supplied by a caller
      * @return StorageObservation Associated native observation
-     * @throws \InvalidArgumentException If the snapshot has another origin
+     * @throws AtomicOperationException|ConfigurationException If the snapshot
+     * has another origin
      */
     private function getObservation(
         VersionedValue $expected
     ): StorageObservation {
         if (!isset($this->observations[$expected])) {
-            throw new \InvalidArgumentException('Foreign atomic observation');
+            throw new AtomicOperationException('Foreign atomic observation');
         }
         return $this->observations[$expected];
     }
@@ -128,7 +134,8 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
      * @param int $retention Native retention in seconds
      * @param bool $deleted Whether this is a deletion tombstone
      * @return bool True when published, false for an expired or stale snapshot
-     * @throws \InvalidArgumentException If arguments or origin are invalid
+     * @throws AtomicOperationException|ConfigurationException If arguments or
+     * origin are invalid
      * @throws OperationFailedException If storage fails
      */
     private function writeExpected(
@@ -145,8 +152,15 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
         ) {
             return false;
         }
+        try {
+            $version = bin2hex(random_bytes(24));
+        } catch (\Random\RandomException $error) {
+            throw new RandomGenerationException(
+                'Cannot generate secure persistence state', 0, $error
+            );
+        }
         $record = new StoredValue(
-            bin2hex(random_bytes(24)),
+            $version,
             $expiresAt,
             $value,
             $deleted
@@ -165,7 +179,8 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
      * @param mixed $value Scalar, null or array of supported values
      * @param int $expiration Seconds from the write, zero for no expiration
      * @return bool True when written, false when the observation is stale
-     * @throws \InvalidArgumentException If arguments or origin are invalid
+     * @throws AtomicOperationException|ConfigurationException If arguments or
+     * origin are invalid
      * @throws OperationFailedException If storage fails
      */
     final public function compareAndSwap(
@@ -174,7 +189,7 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
         int $expiration
     ): bool {
         if ($expiration < 0) {
-            throw new \InvalidArgumentException('Negative atomic expiration');
+            throw new AtomicOperationException('Negative atomic expiration');
         }
         $expiresAt = $expiration === 0 ? 0.0 : microtime(true) + $expiration;
         return $this->writeExpected(
@@ -193,7 +208,8 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
      *
      * @param VersionedValue $expected Observation issued by this adapter
      * @return bool True when deleted, false when absent, expired or stale
-     * @throws \InvalidArgumentException If the snapshot has another origin
+     * @throws AtomicOperationException|ConfigurationException If the snapshot
+     * has another origin
      * @throws OperationFailedException If storage fails
      */
     final public function compareAndDelete(VersionedValue $expected): bool
@@ -217,7 +233,8 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
      * @param string $key Logical storage identity
      * @param mixed $value Scalar, null or array of supported values
      * @param int $expiration Lifetime in seconds, zero for no expiration
-     * @throws \InvalidArgumentException If the value or lifetime is invalid
+     * @throws AtomicOperationException|ConfigurationException If the value or
+     * lifetime is invalid
      * @throws OperationFailedException If storage fails or contention persists
      *
      * @return void
@@ -268,14 +285,15 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
      * @param int $offset Nonnegative adjustment magnitude
      * @param bool $decrement Whether to subtract instead of adding
      * @return int Accepted integer value
-     * @throws \InvalidArgumentException If the offset is negative
+     * @throws AtomicOperationException|ConfigurationException If the offset is
+     * negative
      * @throws KeyNotFoundException If the counter does not exist
      * @throws OperationFailedException If type, range or storage is invalid
      */
     private function adjust(string $key, int $offset, bool $decrement): int
     {
         if ($offset < 0) {
-            throw new \InvalidArgumentException('Negative counter offset');
+            throw new AtomicOperationException('Negative counter offset');
         }
         for ($attempt = 0; $attempt < 1000; $attempt++) {
             $expected = $this->getVersioned($key);

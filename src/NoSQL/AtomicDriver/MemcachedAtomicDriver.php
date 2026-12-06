@@ -40,7 +40,13 @@ final class MemcachedAtomicDriver extends AbstractAtomicDriver
      */
     protected function readStorage(string $key): StorageObservation
     {
-        $result = $this->client->get($key, null, \Memcached::GET_EXTENDED);
+        try {
+            $result = $this->client->get($key, null, \Memcached::GET_EXTENDED);
+        } catch (\MemcachedException $error) {
+            throw new OperationFailedException(
+                'Memcached read failed', 0, $error
+            );
+        }
         if ($this->client->getResultCode() === \Memcached::RES_NOTFOUND) {
             return new StorageObservation($key, null, null);
         }
@@ -70,19 +76,25 @@ final class MemcachedAtomicDriver extends AbstractAtomicDriver
         if ($expiration > 2592000) {
             $expiration = time() + $expiration;
         }
-        $token = $expected->getToken();
-        if ($token === null) {
-            $accepted = $this->client->add(
-                $expected->getKey(),
-                $value,
-                $expiration
-            );
-        } else {
-            $accepted = $this->client->cas(
-                $token,
-                $expected->getKey(),
-                $value,
-                $expiration
+        try {
+            $token = $expected->getToken();
+            if ($token === null) {
+                $accepted = $this->client->add(
+                    $expected->getKey(),
+                    $value,
+                    $expiration
+                );
+            } else {
+                $accepted = $this->client->cas(
+                    $token,
+                    $expected->getKey(),
+                    $value,
+                    $expiration
+                );
+            }
+        } catch (\MemcachedException $error) {
+            throw new OperationFailedException(
+                'Memcached replacement failed', 0, $error
             );
         }
         if ($accepted) {

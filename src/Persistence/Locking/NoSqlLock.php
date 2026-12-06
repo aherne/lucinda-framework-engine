@@ -2,6 +2,10 @@
 
 namespace Lucinda\Framework\Persistence\Locking;
 
+use Lucinda\Framework\RandomGenerationException;
+use Lucinda\Framework\Persistence\ContentionException;
+use Lucinda\Framework\NoSQL\RecordValidationException;
+use Lucinda\Framework\ConfigurationException;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
@@ -48,7 +52,7 @@ final class NoSqlLock implements Lock
      * @param string $purpose Storage domain, such as lock or session
      * @param int $leaseLifetime Positive ownership lifetime in seconds
      * @param int $waitTimeout Nonnegative acquisition timeout in seconds
-     * @throws \InvalidArgumentException If the domain or policy is invalid
+     * @throws ConfigurationException If the domain or policy is invalid
      */
     public function __construct(
         NoSqlExecutor $executor,
@@ -57,7 +61,7 @@ final class NoSqlLock implements Lock
         int $waitTimeout = 10
     ) {
         if ($purpose === '' || $leaseLifetime < 1 || $waitTimeout < 0) {
-            throw new \InvalidArgumentException('Invalid NoSQL lock policy');
+            throw new ConfigurationException('Invalid NoSQL lock policy');
         }
         $this->executor = $executor;
         $this->purpose = $purpose;
@@ -70,8 +74,9 @@ final class NoSqlLock implements Lock
      *
      * @param VersionedValue $snapshot Observation from this lock's storage
      * @return array<string, mixed> Record with validated lease metadata
-     * @throws \UnexpectedValueException If existing lease fields are invalid
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If a lease column has an incompatible type
+     * @throws RecordValidationException If existing lease fields are invalid
+     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If a
+     * lease column has an incompatible type
      */
     private function getRecord(VersionedValue $snapshot): array
     {
@@ -86,9 +91,9 @@ final class NoSqlLock implements Lock
         $row = new Row($values, new ParametersValidator());
         $token = $row->getString('token');
         $expires = $row->getInteger('lease_expires')
-            ?? throw new \UnexpectedValueException('Null lease expiry');
+            ?? throw new RecordValidationException('Null lease expiry');
         if ($token === '' || $expires < 0) {
-            throw new \UnexpectedValueException('Invalid NoSQL lease record');
+            throw new RecordValidationException('Invalid NoSQL lease record');
         }
         $values['token'] = $token;
         $values['lease_expires'] = $expires;
@@ -117,13 +122,14 @@ final class NoSqlLock implements Lock
      *
      * @param VersionedValue $snapshot Exact record for a conditional write
      * @return array<string, mixed> Validated record owned by this instance
-     * @throws \LogicException If this instance has acquired no identity
-     * @throws \RuntimeException If expiry or another owner ended the lease
+     * @throws LockStateException If this instance has acquired no identity
+     * @throws ContentionException|LockOwnershipException|LockTimeoutException
+     * If expiry or another owner ended the lease
      */
     private function requireOwnership(VersionedValue $snapshot): array
     {
         if ($this->key === null || $this->token === null) {
-            throw new \LogicException('No NoSQL lock has been acquired');
+            throw new LockStateException('No NoSQL lock has been acquired');
         }
         $record = $this->getRecord($snapshot);
         if (
@@ -131,7 +137,9 @@ final class NoSqlLock implements Lock
             || $record['token'] !== $this->token
             || $record['lease_expires'] <= time()
         ) {
-            throw new \RuntimeException('NoSQL lock ownership expired or lost');
+            throw new LockOwnershipException(
+                'NoSQL lock ownership expired or lost'
+            );
         }
         return $record;
     }
@@ -143,7 +151,8 @@ final class NoSqlLock implements Lock
      * Explicit release is required before starting a replacement lifecycle.
      *
      * @param string $identity Identity within the configured storage domain
-     * @throws \RuntimeException If acquisition times out or ownership is lost
+     * @throws ContentionException|LockOwnershipException|LockTimeoutException
+     * If acquisition times out or ownership is lost
      * @throws \Throwable If record validation or storage access fails
      */
     public function acquire(string $identity): void
@@ -157,7 +166,13 @@ final class NoSqlLock implements Lock
             return;
         }
         $this->release();
-        $token = bin2hex(random_bytes(24));
+        try {
+            $token = bin2hex(random_bytes(24));
+        } catch (\Random\RandomException $error) {
+            throw new RandomGenerationException(
+                'Cannot generate secure persistence state', 0, $error
+            );
+        }
         $deadline = hrtime(true) / 1000000000 + $this->waitTimeout;
         do {
             $snapshot = $this->executor->read($key);
@@ -184,20 +199,20 @@ final class NoSqlLock implements Lock
             }
             usleep(max(1, (int) min(20000, $remaining * 1000000)));
         } while (hrtime(true) / 1000000000 < $deadline);
-        throw new \RuntimeException('NoSQL lock acquisition timed out');
+        throw new LockTimeoutException('NoSQL lock acquisition timed out');
     }
 
     /**
      * Observes the protected record and verifies current lease ownership
      *
      * @return VersionedValue Observation for a protected replacement
-     * @throws \LogicException If this instance has acquired no identity
+     * @throws LockStateException If this instance has acquired no identity
      * @throws \Throwable If ownership validation or storage access fails
      */
     public function read(): VersionedValue
     {
         if ($this->key === null) {
-            throw new \LogicException('No NoSQL lock has been acquired');
+            throw new LockStateException('No NoSQL lock has been acquired');
         }
         $snapshot = $this->executor->read($this->key);
         $this->requireOwnership($snapshot);
@@ -233,7 +248,8 @@ final class NoSqlLock implements Lock
     /**
      * Extends a still-owned lease without discarding protected fields
      *
-     * @throws \RuntimeException If ownership was lost or contention persists
+     * @throws ContentionException|LockOwnershipException|LockTimeoutException
+     * If ownership was lost or contention persists
      * @throws \Throwable If validation or storage access fails
      */
     public function renew(): void
@@ -252,7 +268,7 @@ final class NoSqlLock implements Lock
                 return;
             }
         }
-        throw new \RuntimeException('NoSQL lock renewal contention limit');
+        throw new ContentionException('NoSQL lock renewal contention limit');
     }
 
     /**
@@ -261,7 +277,8 @@ final class NoSqlLock implements Lock
      * A stale release is harmless. Failed storage access retains local state
      * so the caller can retry; the finite lease also permits crash recovery.
      *
-     * @throws \RuntimeException If contention prevents release
+     * @throws ContentionException|LockOwnershipException|LockTimeoutException
+     * If contention prevents release
      * @throws \Throwable If validation or storage access fails
      */
     public function release(): void
@@ -294,7 +311,7 @@ final class NoSqlLock implements Lock
                 return;
             }
         }
-        throw new \RuntimeException('NoSQL lock release contention limit');
+        throw new ContentionException('NoSQL lock release contention limit');
     }
 
     /**

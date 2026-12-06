@@ -2,6 +2,7 @@
 
 namespace Lucinda\Framework\OAuth2;
 
+use Lucinda\Framework\RandomGenerationException;
 use Lucinda\STDOUT\Cookies;
 use Lucinda\WebSecurity\OAuth2State as OAuth2StateBlueprint;
 
@@ -9,7 +10,8 @@ use Lucinda\WebSecurity\OAuth2State as OAuth2StateBlueprint;
  * Binds interface-backed OAuth2 state to the browser initiating authorization
  *
  * Each login attempt receives an independent random proof in a temporary,
- * host-only Secure/HttpOnly cookie. If SQL, it stores only its SHA-256 hash. Separate
+ * host-only Secure/HttpOnly cookie. If SQL, it stores only its SHA-256 hash.
+ * Separate
  * cookie names allow multiple tabs and providers to authorize concurrently.
  *
  * Requires HTTPS and provider callbacks delivered as top-level GET navigation
@@ -52,8 +54,9 @@ final class State implements OAuth2StateBlueprint
      * @param string $state Full cryptographically random authorization state
      * @param string $vendorName Configured provider bound to the attempt
      * @param int $validUntil Absolute expiration timestamp in Unix seconds
-     * @throws \InvalidArgumentException If the attempt is already expired
-     * @throws \RuntimeException If response headers were sent or the cookie cannot be written
+     * @throws ConfigurationException If the attempt is already expired
+     * @throws StatePersistenceException If response headers were sent or the
+     * cookie cannot be written
      * @throws \Throwable If randomness or persistence fails
      *
      * @return void
@@ -61,13 +64,23 @@ final class State implements OAuth2StateBlueprint
     public function save(string $state, string $vendorName, int $validUntil): void
     {
         if ($validUntil <= time()) {
-            throw new \InvalidArgumentException("OAuth2 state expiration must be in the future");
+            throw new ConfigurationException(
+                "OAuth2 state expiration must be in the future"
+            );
         }
         if (headers_sent()) {
-            throw new \RuntimeException("Cannot save OAuth2 state after response headers were sent");
+            throw new StatePersistenceException(
+                "Cannot save OAuth2 state after response headers were sent"
+            );
         }
 
-        $browserProof = bin2hex(random_bytes(32));
+        try {
+            $browserProof = bin2hex(random_bytes(32));
+        } catch (\Random\RandomException $error) {
+            throw new RandomGenerationException(
+                'Cannot generate secure persistence state', 0, $error
+            );
+        }
         $this->states->save($state, $vendorName, $validUntil, hash("sha256", $browserProof));
         $this->setBrowserProofCookie($this->getCookieName($state), $browserProof, $validUntil);
     }
@@ -82,7 +95,8 @@ final class State implements OAuth2StateBlueprint
      *
      * @param string $state State received from the OAuth2 callback
      * @param string $vendorName Configured provider handling the callback
-     * @return bool True exactly once for a live attempt belonging to this browser and provider
+     * @return bool True exactly once for a live attempt belonging to this
+     * browser and provider
      * @throws \Throwable If consumption or cookie deletion fails
      */
     public function consume(string $state, string $vendorName): bool
@@ -109,8 +123,10 @@ final class State implements OAuth2StateBlueprint
      * The __Host- prefix prevents compliant browsers from accepting a cookie
      * set by a sibling subdomain or restricted to a competing path.
      *
-     * @param string $state Full authorization state used to distinguish attempts
-     * @return string Host-prefixed cookie name containing the hexadecimal state hash
+     * @param string $state Full authorization state used to distinguish
+     * attempts
+     * @return string Host-prefixed cookie name containing the hexadecimal state
+     * hash
      */
     private function getCookieName(string $state): string
     {
@@ -124,9 +140,11 @@ final class State implements OAuth2StateBlueprint
      * The browser must return its proof on a subsequent callback request.
      *
      * @param string $cookieName Name identifying the authorization attempt
-     * @param string $browserProof Random proof to send, or an empty string when deleting
-     * @param int $expirationTime Absolute cookie expiration timestamp in Unix seconds
-     * @throws \RuntimeException If PHP cannot write the cookie header
+     * @param string $browserProof Random proof to send, or an empty string when
+     * deleting
+     * @param int $expirationTime Absolute cookie expiration timestamp in Unix
+     * seconds
+     * @throws StatePersistenceException If PHP cannot write the cookie header
      *
      * @return void
      */
@@ -139,7 +157,9 @@ final class State implements OAuth2StateBlueprint
             "httponly" => true,
             "samesite" => "Lax",
         ])) {
-            throw new \RuntimeException("Unable to write OAuth2 browser proof cookie");
+            throw new StatePersistenceException(
+                "Unable to write OAuth2 browser proof cookie"
+            );
         }
     }
 }

@@ -92,7 +92,7 @@ final class StoredValueTest
             $rejected = false;
             try {
                 $value->validate();
-            } catch (\InvalidArgumentException) {
+            } catch (\Lucinda\Framework\NoSQL\RecordValidationException) {
                 $rejected = true;
             }
             $results[] = new Result($rejected, 'invalid atomic record');
@@ -110,7 +110,7 @@ final class StoredValueTest
         $rejected = false;
         try {
             (new StoredValue('v', 0.0, new \stdClass()))->encode();
-        } catch (\InvalidArgumentException) {
+        } catch (\Lucinda\Framework\NoSQL\RecordValidationException) {
             $rejected = true;
         }
         return new Result($rejected, 'object payload rejected before encoding');

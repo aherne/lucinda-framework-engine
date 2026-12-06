@@ -17,7 +17,8 @@ use Lucinda\WebSecurity\OAuth2Service;
 final class ServiceBinder
 {
     /**
-     * @var array<string,OAuth2Service> Adapted services keyed by provider class name
+     * @var array<string,OAuth2Service> Adapted services keyed by provider class
+     * name
      */
     private array $services=[];
 
@@ -32,7 +33,9 @@ final class ServiceBinder
             $vendorName = $this->getVendorName($driver);
 
             if (isset($this->services[$vendorName])) {
-                throw new \LogicException("Duplicate OAuth2 provider: ".$vendorName);
+                throw new ConfigurationException(
+                    "Duplicate OAuth2 provider: ".$vendorName
+                );
             }
 
             $this->services[$vendorName] = $this->convert($driver);

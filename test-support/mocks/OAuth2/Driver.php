@@ -2,6 +2,7 @@
 
 namespace Test\Lucinda\Framework\mocks\OAuth2;
 
+use Lucinda\UnitTest\FixtureException;
 use Lucinda\OAuth2\AccessToken\Response as AccessTokenResponse;
 use Lucinda\OAuth2\Driver as BaseDriver;
 use Lucinda\OAuth2\ResponseWrapper;
@@ -42,16 +43,16 @@ final class Driver extends BaseDriver
 
     protected function getResponseWrapper(): ResponseWrapper
     {
-        throw new \LogicException("Not used by this test double");
+        throw new FixtureException("Not used by this test double");
     }
 
     protected function getUserInfoRequester(): Requester
     {
-        throw new \LogicException("Not used by this test double");
+        throw new FixtureException("Not used by this test double");
     }
 
     protected function getUserInfoExtractor(): Extractor
     {
-        throw new \LogicException("Not used by this test double");
+        throw new FixtureException("Not used by this test double");
     }
 }

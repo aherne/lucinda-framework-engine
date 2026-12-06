@@ -25,7 +25,7 @@ final class ServiceRegistryTest
         try {
             ServiceRegistry::get("missing");
             $missingRejected = false;
-        } catch (\RuntimeException) {
+        } catch (\Lucinda\Framework\ServiceNotFoundException) {
             $missingRejected = true;
         }
 

@@ -2,6 +2,8 @@
 
 namespace Lucinda\Framework\NoSQL;
 
+use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Persistence\ContentionException;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
@@ -28,7 +30,7 @@ final class SessionStore
      * @param NoSqlExecutor $executor Shared connection and namespace
      * @param int $leaseLifetime Positive lease lifetime in seconds
      * @param int $waitTimeout Nonnegative acquisition timeout in seconds
-     * @throws \InvalidArgumentException If a lifetime is invalid
+     * @throws ConfigurationException If a lifetime is invalid
      */
     public function __construct(
         NoSqlExecutor $executor,
@@ -49,8 +51,9 @@ final class SessionStore
      * @param VersionedValue $snapshot Record observed under the current lease
      * @return array{token: string, lease_expires: int, payload: string,
      *     payload_expires: int} Validated session and ownership fields
-     * @throws \UnexpectedValueException If stored fields are malformed
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If a session column has an incompatible type
+     * @throws RecordValidationException If stored fields are malformed
+     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If a
+     * session column has an incompatible type
      */
     private function getRecord(VersionedValue $snapshot): array
     {
@@ -65,13 +68,17 @@ final class SessionStore
         $row = new Row($values, new ParametersValidator());
         return [
             'token' => $row->getString('token')
-                ?? throw new \UnexpectedValueException('Null session token'),
+                ?? throw new RecordValidationException('Null session token'),
             'lease_expires' => $row->getInteger('lease_expires')
-                ?? throw new \UnexpectedValueException('Null session lease expiry'),
+                ?? throw new RecordValidationException(
+                    'Null session lease expiry'
+                ),
             'payload' => $row->getString('payload')
-                ?? throw new \UnexpectedValueException('Null session payload'),
+                ?? throw new RecordValidationException('Null session payload'),
             'payload_expires' => $row->getInteger('payload_expires')
-                ?? throw new \UnexpectedValueException('Null session payload expiry'),
+                ?? throw new RecordValidationException(
+                    'Null session payload expiry'
+                ),
         ];
     }
 
@@ -112,7 +119,7 @@ final class SessionStore
      * @param string $id PHP session identifier
      * @param string|null $payload New binary bytes, null for deletion
      * @param int $lifetime Payload lifetime in seconds
-     * @throws \RuntimeException If ownership is lost or contention persists
+     * @throws ContentionException If ownership is lost or contention persists
      * @throws \Throwable If validation or storage fails
      *
      * @return void
@@ -139,7 +146,7 @@ final class SessionStore
                 return;
             }
         }
-        throw new \RuntimeException('Session contention exceeded limit');
+        throw new ContentionException('Session contention exceeded limit');
     }
 
     /**
@@ -148,7 +155,7 @@ final class SessionStore
      * @param string $id PHP session identifier
      * @param string $payload Serialized session bytes
      * @param int $lifetime Positive payload lifetime in seconds
-     * @throws \InvalidArgumentException If the lifetime is not positive
+     * @throws ConfigurationException If the lifetime is not positive
      * @throws \Throwable If ownership is lost or persistence fails
      *
      * @return void
@@ -156,7 +163,7 @@ final class SessionStore
     public function write(string $id, string $payload, int $lifetime): void
     {
         if ($lifetime < 1) {
-            throw new \InvalidArgumentException('Invalid session lifetime');
+            throw new ConfigurationException('Invalid session lifetime');
         }
         $this->update($id, $payload, $lifetime);
     }

@@ -2,6 +2,7 @@
 
 namespace Lucinda\Framework\Persistence;
 
+use Lucinda\Framework\ConfigurationException;
 use Lucinda\Framework\Persistence\ThrottleBucket;
 use Lucinda\Framework\Persistence\Queries\Throttles\DeleteExpiredWindows;
 use Lucinda\Framework\Persistence\Queries\Throttles\FindBlockedWindow;
@@ -11,7 +12,8 @@ use Lucinda\SQL\DataType;
 /**
  * Owns the SQL failure-window policy for one authentication scope
  *
- * Writes use an atomic vendor-specific upsert. Reads inspect live windows without
+ * Writes use an atomic vendor-specific upsert. Reads inspect live windows
+ * without
  * changing their lifetime or mixing form and MFA attempts.
  *
  * @internal
@@ -37,7 +39,7 @@ final class SqlThrottle
      * @param string $scope Authentication operation name
      * @param int $limit Failure threshold for one window
      * @param int $period Window lifetime in seconds
-     * @throws \InvalidArgumentException If the threshold or lifetime is invalid
+     * @throws ConfigurationException If the threshold or lifetime is invalid
      */
     public function __construct(
         SqlExecutor $sql,
@@ -46,7 +48,7 @@ final class SqlThrottle
         int $period = 900
     ) {
         if ($limit < 1 || $period < 1) {
-            throw new \InvalidArgumentException('Invalid throttle policy');
+            throw new ConfigurationException('Invalid throttle policy');
         }
         $this->sql = $sql;
         $this->scope = $scope;

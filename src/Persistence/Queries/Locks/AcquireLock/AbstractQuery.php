@@ -2,6 +2,7 @@
 
 namespace Lucinda\Framework\Persistence\Queries\Locks\AcquireLock;
 
+use Lucinda\Framework\ConfigurationException;
 use Lucinda\Framework\Persistence\Queries\Query;
 use Lucinda\Query\Clause\Fields;
 
@@ -14,12 +15,13 @@ abstract class AbstractQuery extends Query
      * Captures the operation inputs and initializes its typed bindings.
      *
      * @param string $name Stable advisory-lock identity shared by contenders.
-     * @param int $timeout Maximum MySQL wait in seconds; PostgreSQL retries are coordinated by SqlLock.
+     * @param int $timeout Maximum MySQL wait in seconds; PostgreSQL retries are
+     * coordinated by SqlLock.
      */
     public function __construct(string $name, int $timeout = 10)
     {
         if ($timeout < 0) {
-            throw new \InvalidArgumentException('Lock timeout cannot be negative');
+            throw new ConfigurationException('Lock timeout cannot be negative');
         }
         $this->setParameters($name, $timeout);
         $this->setFields();
@@ -29,7 +31,8 @@ abstract class AbstractQuery extends Query
      * Records runtime values with their explicit SQL binding types.
      *
      * @param string $name Stable advisory-lock identity shared by contenders.
-     * @param int $timeout Maximum MySQL wait in seconds; PostgreSQL retries are coordinated by SqlLock.
+     * @param int $timeout Maximum MySQL wait in seconds; PostgreSQL retries are
+     * coordinated by SqlLock.
      * @return void
      */
     abstract protected function setParameters(string $name, int $timeout): void;

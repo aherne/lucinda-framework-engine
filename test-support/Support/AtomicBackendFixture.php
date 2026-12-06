@@ -2,6 +2,7 @@
 
 namespace Test\Lucinda\Framework\Support;
 
+use Lucinda\UnitTest\FixtureException;
 use Lucinda\Framework\NoSQL\AtomicDriver;
 use Lucinda\Framework\NoSQL\AtomicDriver\APCuAtomicDriver;
 use Lucinda\Framework\NoSQL\AtomicDriver\MemcachedAtomicDriver;
@@ -38,7 +39,7 @@ final class AtomicBackendFixture
      * Starts a private backend and maps its driver through the real provider
      *
      * @param string $backend redis, valkey, memcached or apcu
-     * @throws \RuntimeException If the selected backend cannot be started
+     * @throws FixtureException If the selected backend cannot be started
      */
     public function __construct(string $backend)
     {
@@ -64,13 +65,13 @@ final class AtomicBackendFixture
      * Starts a foreground server on a newly allocated loopback port
      *
      * @return int Port used only by this fixture
-     * @throws \RuntimeException If binding or server startup fails
+     * @throws FixtureException If binding or server startup fails
      */
     private function startServer(): int
     {
         $socket = stream_socket_server('tcp://127.0.0.1:0', $code, $error);
         if ($socket === false) {
-            throw new \RuntimeException('Cannot reserve test port: ' . $error);
+            throw new FixtureException('Cannot reserve test port: ' . $error);
         }
         $address = stream_socket_get_name($socket, false);
         $port = (int) substr($address, strrpos($address, ':') + 1);
@@ -89,7 +90,7 @@ final class AtomicBackendFixture
                 $command[] = 'nobody';
             }
         } else {
-            throw new \RuntimeException('Unsupported test backend');
+            throw new FixtureException('Unsupported test backend');
         }
         $this->server = proc_open($command, [
             0 => ['file', '/dev/null', 'r'],
@@ -97,7 +98,7 @@ final class AtomicBackendFixture
             2 => ['file', '/dev/null', 'w'],
         ], $pipes);
         if (!is_resource($this->server)) {
-            throw new \RuntimeException('Cannot start isolated cache server');
+            throw new FixtureException('Cannot start isolated cache server');
         }
         $deadline = microtime(true) + 3;
         do {
@@ -112,11 +113,11 @@ final class AtomicBackendFixture
                 return $port;
             }
             if (!proc_get_status($this->server)['running']) {
-                throw new \RuntimeException('Install the cache server binary');
+                throw new FixtureException('Install the cache server binary');
             }
             usleep(10000);
         } while (microtime(true) < $deadline);
-        throw new \RuntimeException('Isolated cache server startup timed out');
+        throw new FixtureException('Isolated cache server startup timed out');
     }
 
     /**
@@ -139,7 +140,7 @@ final class AtomicBackendFixture
     /**
      * Verifies the endpoint is the process created by this fixture
      *
-     * @throws \RuntimeException If the server died or another process owns it
+     * @throws FixtureException If the server died or another process owns it
      */
     private function requirePrivateServer(): void
     {
@@ -148,7 +149,7 @@ final class AtomicBackendFixture
         }
         $status = proc_get_status($this->server);
         if (!$status['running']) {
-            throw new \RuntimeException('Private test server has stopped');
+            throw new FixtureException('Private test server has stopped');
         }
         $client = $this->provider->getDriver()->getDriver();
         if ($this->backend === 'redis' || $this->backend === 'valkey') {
@@ -160,7 +161,7 @@ final class AtomicBackendFixture
             $pid = $info['pid'] ?? null;
         }
         if ((int) $pid !== $status['pid']) {
-            throw new \RuntimeException('Refusing an unrelated cache server');
+            throw new FixtureException('Refusing an unrelated cache server');
         }
     }
 
@@ -289,7 +290,7 @@ final class AtomicBackendFixture
                 $count = $contract->run();
                 return [[true, 'shared atomic contract: ' . $count . ' checks']];
         }
-        throw new \RuntimeException('Unknown atomic test operation');
+        throw new FixtureException('Unknown atomic test operation');
     }
 
     /**

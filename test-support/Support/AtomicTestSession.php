@@ -2,6 +2,7 @@
 
 namespace Test\Lucinda\Framework\Support;
 
+use Lucinda\UnitTest\FixtureException;
 use Lucinda\UnitTest\Result;
 
 /**
@@ -34,7 +35,7 @@ final class AtomicTestSession
     /**
      * Starts the private test runtime on first use
      *
-     * @throws \RuntimeException If the child process cannot be started
+     * @throws FixtureException If the child process cannot be started
      */
     private function open(): void
     {
@@ -55,7 +56,7 @@ final class AtomicTestSession
             2 => ['pipe', 'w'],
         ], $this->pipes, dirname(__DIR__, 2));
         if (!is_resource($this->process)) {
-            throw new \RuntimeException('Cannot start atomic test worker');
+            throw new FixtureException('Cannot start atomic test worker');
         }
         stream_set_timeout($this->pipes[1], 10);
         stream_set_blocking($this->pipes[2], false);
@@ -96,17 +97,17 @@ final class AtomicTestSession
             $this->open();
             $request = json_encode(['operation' => $operation]);
             if (fwrite($this->pipes[0], $request . "\n") === false) {
-                throw new \RuntimeException('Atomic test worker input failed');
+                throw new FixtureException('Atomic test worker input failed');
             }
             fflush($this->pipes[0]);
             $line = fgets($this->pipes[1]);
             if ($line === false) {
                 $error = stream_get_contents($this->pipes[2]);
-                throw new \RuntimeException('Atomic test worker: ' . $error);
+                throw new FixtureException('Atomic test worker: ' . $error);
             }
             $response = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
             if (isset($response['error'])) {
-                throw new \RuntimeException($response['error']);
+                throw new FixtureException($response['error']);
             }
             $results = [];
             foreach ($response['checks'] as [$condition, $message]) {

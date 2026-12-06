@@ -79,7 +79,7 @@ final class SecretBoxTest
                 $rejected = false;
                 try {
                     new SecretBox($invalid);
-                } catch (\RuntimeException) {
+                } catch (\Lucinda\Framework\ConfigurationException) {
                     $rejected = true;
                 }
                 $results[] = new Result($rejected, 'invalid explicit key is rejected despite valid environment key');
@@ -89,7 +89,7 @@ final class SecretBoxTest
                 $rejected = false;
                 try {
                     new SecretBox();
-                } catch (\RuntimeException) {
+                } catch (\Lucinda\Framework\ConfigurationException) {
                     $rejected = true;
                 }
                 $results[] = new Result($rejected, 'missing or malformed environment key is rejected');
@@ -109,7 +109,7 @@ final class SecretBoxTest
     {
         try {
             $box->decrypt($encoded);
-        } catch (\UnexpectedValueException) {
+        } catch (\Lucinda\Framework\Persistence\EncryptionException) {
             return new Result(true, 'malformed, tampered or wrong-key ciphertext is rejected');
         }
         return new Result(false, 'unauthenticated ciphertext must not return plaintext');

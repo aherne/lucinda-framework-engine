@@ -40,7 +40,7 @@ final class ThrottleBucketTest
         $rejected = false;
         try {
             new ThrottleBucket('form', "invalid\xff", '192.0.2.1');
-        } catch (\JsonException) {
+        } catch (\Lucinda\Framework\Json\EncodingException) {
             $rejected = true;
         }
         $results[] = new Result($rejected, 'invalid UTF-8 fails explicitly instead of creating a shared bucket');

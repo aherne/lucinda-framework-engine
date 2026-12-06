@@ -2,6 +2,7 @@
 
 namespace Lucinda\Framework\Persistence\Queries\Locks;
 
+use Lucinda\Framework\Persistence\UnsupportedOperationException;
 use Lucinda\Framework\Persistence\Queries\Query;
 use Lucinda\Framework\Persistence\SqlVendor;
 
@@ -13,9 +14,11 @@ final class AcquireLock extends Query
     /**
      * Captures the operation inputs and initializes its typed bindings.
      *
-     * @param Lucinda\Framework\Persistence\SqlVendor $vendor Dialect of the connection that will execute this operation.
+     * @param Lucinda\Framework\Persistence\SqlVendor $vendor Dialect of the
+     * connection that will execute this operation.
      * @param string $name Stable advisory-lock identity shared by contenders.
-     * @param int $timeout Maximum MySQL wait in seconds; PostgreSQL retries are coordinated by SqlLock.
+     * @param int $timeout Maximum MySQL wait in seconds; PostgreSQL retries are
+     * coordinated by SqlLock.
      */
     public function __construct(SqlVendor $vendor, string $name, int $timeout = 10)
     {
@@ -24,7 +27,9 @@ final class AcquireLock extends Query
         } elseif ($vendor === SqlVendor::PostgreSQL) {
             $this->wrapper = new AcquireLock\PostgreSQL($name, $timeout);
         } else {
-            throw new \LogicException('SQLite named advisory locks are unsupported');
+            throw new UnsupportedOperationException(
+                'SQLite named advisory locks are unsupported'
+            );
         }
     }
 
@@ -41,7 +46,8 @@ final class AcquireLock extends Query
     /**
      * Returns the named values and SQL types of the wrapped operation.
      *
-     * @return array<string, array{value: mixed, type: \Lucinda\SQL\DataType}> Named bindings.
+     * @return array<string, array{value: mixed, type: \Lucinda\SQL\DataType}>
+     * Named bindings.
      */
     public function getParameters(): array
     {
