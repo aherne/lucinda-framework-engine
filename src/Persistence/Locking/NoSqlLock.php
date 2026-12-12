@@ -2,10 +2,14 @@
 
 namespace Lucinda\Framework\Persistence\Locking;
 
-use Lucinda\Framework\RandomGenerationException;
-use Lucinda\Framework\Persistence\ContentionException;
-use Lucinda\Framework\NoSQL\RecordValidationException;
-use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Exceptions\Persistence\Queries\ValidationException;
+use Lucinda\Framework\Exceptions\Persistence\Locking\LockOwnershipException;
+use Lucinda\Framework\Exceptions\Persistence\Locking\LockStateException;
+use Lucinda\Framework\Exceptions\Persistence\Locking\LockTimeoutException;
+use Lucinda\Framework\Exceptions\RandomGenerationException;
+use Lucinda\Framework\Exceptions\Persistence\ContentionException;
+use Lucinda\Framework\Exceptions\NoSQL\RecordValidationException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
@@ -75,7 +79,7 @@ final class NoSqlLock implements Lock
      * @param VersionedValue $snapshot Observation from this lock's storage
      * @return array<string, mixed> Record with validated lease metadata
      * @throws RecordValidationException If existing lease fields are invalid
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If a
+     * @throws ValidationException If a
      * lease column has an incompatible type
      */
     private function getRecord(VersionedValue $snapshot): array
@@ -170,7 +174,9 @@ final class NoSqlLock implements Lock
             $token = bin2hex(random_bytes(24));
         } catch (\Random\RandomException $error) {
             throw new RandomGenerationException(
-                'Cannot generate secure persistence state', 0, $error
+                'Cannot generate secure persistence state',
+                0,
+                $error
             );
         }
         $deadline = hrtime(true) / 1000000000 + $this->waitTimeout;

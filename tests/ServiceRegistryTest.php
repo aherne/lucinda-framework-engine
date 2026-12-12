@@ -25,12 +25,15 @@ final class ServiceRegistryTest
         try {
             ServiceRegistry::get("missing");
             $missingRejected = false;
-        } catch (\Lucinda\Framework\ServiceNotFoundException) {
+        } catch (\Lucinda\Framework\Exceptions\ServiceNotFoundException) {
             $missingRejected = true;
         }
 
         return [
-            new Result(ServiceRegistry::get("service") === $service, "registered service"),
+            new Result(
+                ServiceRegistry::get("service") === $service,
+                "registered service"
+            ),
             new Result($missingRejected, "missing service")
         ];
     }
@@ -41,7 +44,10 @@ final class ServiceRegistryTest
         ServiceRegistry::set("service", new \stdClass());
 
         return [
-            new Result(ServiceRegistry::has("service"), "registered identifier"),
+            new Result(
+                ServiceRegistry::has("service"),
+                "registered identifier"
+            ),
             new Result(!ServiceRegistry::has("missing"), "missing identifier")
         ];
     }
@@ -52,7 +58,9 @@ final class ServiceRegistryTest
         ServiceRegistry::set("first", new \stdClass());
         ServiceRegistry::set("second", new \stdClass());
         ServiceRegistry::clear("first");
-        $singleRemoval = !ServiceRegistry::has("first") && ServiceRegistry::has("second");
+        $singleRemoval = !ServiceRegistry::has(
+            "first"
+        ) && ServiceRegistry::has("second");
         ServiceRegistry::clear();
 
         return [

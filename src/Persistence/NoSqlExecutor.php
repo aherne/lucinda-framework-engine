@@ -2,8 +2,8 @@
 
 namespace Lucinda\Framework\Persistence;
 
-use Lucinda\Framework\ConfigurationException;
-use Lucinda\Framework\NoSQL\RecordValidationException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
+use Lucinda\Framework\Exceptions\NoSQL\RecordValidationException;
 use Lucinda\Framework\NoSQL\AtomicDriver;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Framework\NoSQL\Keyspace;

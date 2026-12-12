@@ -2,6 +2,8 @@
 
 namespace Lucinda\Framework\NoSQL;
 
+use Lucinda\Framework\Exceptions\NoSQL\RecordValidationException;
+
 /**
  * Owns the revision, deadline and payload encoded in one atomic storage record
  *
@@ -147,7 +149,9 @@ final class StoredValue
             ], JSON_THROW_ON_ERROR);
         } catch (\JsonException $error) {
             throw new RecordValidationException(
-                'Cannot encode atomic record', 0, $error
+                'Cannot encode atomic record',
+                0,
+                $error
             );
         }
     }

@@ -2,15 +2,15 @@
 
 namespace Lucinda\Framework;
 
-use Lucinda\Framework\Json\EncodingException;
-use Lucinda\Framework\Json\DecodingException;
+use Lucinda\Framework\Exceptions\Json\EncodingException;
+use Lucinda\Framework\Exceptions\Json\DecodingException;
 
 /**
  * Encodes and decodes JSON with exception-based error handling
  *
  * Encoded output preserves Unicode characters, while decoded JSON is returned
- * as associative PHP data. Invalid values raise owned exceptions instead of being
- * represented by a false or null error sentinel.
+ * as associative PHP data. Invalid values raise owned exceptions instead of
+ * being represented by a false or null error sentinel.
  */
 final class Json
 {
@@ -25,7 +25,8 @@ final class Json
     {
         try {
             return json_encode(
-                $data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+                $data,
+                JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
             );
         } catch (\JsonException $error) {
             throw new EncodingException('Cannot encode JSON', 0, $error);
@@ -46,7 +47,10 @@ final class Json
     {
         try {
             return json_decode(
-                $json, true, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING
+                $json,
+                true,
+                512,
+                JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING
             );
         } catch (\JsonException $error) {
             throw new DecodingException('Cannot decode JSON', 0, $error);

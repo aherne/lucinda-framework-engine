@@ -43,7 +43,9 @@ final class LoggingRequestInformation
         try {
             $request = new WebRequest();
             $this->requestInfo->setUri($request->getURI()->getPage());
-            $this->requestInfo->setUserAgent((string) $request->headers("User-Agent"));
+            $this->requestInfo->setUserAgent(
+                (string) $request->headers("User-Agent")
+            );
             $this->requestInfo->setIpAddress($request->getClient()->getIP());
         } catch (\Exception) {
             $request = new ConsoleRequest();

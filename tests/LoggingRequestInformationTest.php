@@ -23,13 +23,20 @@ final class LoggingRequestInformationTest
             $_POST = [];
             $_FILES = [];
             $_SERVER = ["argv" => ["test.php", "scheduled-task"]];
-            $console = (new LoggingRequestInformation())->getRequestInformation();
+            $console = (new LoggingRequestInformation())
+                ->getRequestInformation();
 
             return [
                 new Result($web->getUri() === "articles", "web route"),
-                new Result($web->getIpAddress() === "192.0.2.10", "web address"),
+                new Result(
+                    $web->getIpAddress() === "192.0.2.10",
+                    "web address"
+                ),
                 new Result($web->getUserAgent() === "", "missing user agent"),
-                new Result($console->getUri() === "scheduled-task", "console route")
+                new Result(
+                    $console->getUri() === "scheduled-task",
+                    "console route"
+                )
             ];
         } finally {
             $_SERVER = $server;

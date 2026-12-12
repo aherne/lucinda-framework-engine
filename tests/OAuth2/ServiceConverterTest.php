@@ -5,7 +5,7 @@ namespace Test\Lucinda\Framework\OAuth2;
 use Lucinda\Framework\OAuth2\ServiceConverter;
 use Lucinda\Framework\OAuth2\UserInfoConverter;
 use Lucinda\UnitTest\Result;
-use Test\Lucinda\Framework\mocks\OAuth2\Driver;
+use Test\Lucinda\Framework\Support\Mocks\OAuth2\Driver;
 
 final class ServiceConverterTest
 {
@@ -24,7 +24,8 @@ final class ServiceConverterTest
 
         return [
             new Result(
-                $endpoint === "https://provider.example/authorize?state=state-123",
+                $endpoint === "https://provider.example/authorize?state=stat" .
+                    "e-123",
                 "endpoint"
             ),
             new Result($this->driver->state === "state-123", "delegated state")
@@ -49,9 +50,18 @@ final class ServiceConverterTest
         $userInfo = $this->converter->getUserInfo("provider-token");
 
         return [
-            new Result($userInfo instanceof UserInfoConverter, "converted user information"),
-            new Result($userInfo->getId() === "remote-123", "remote identifier"),
-            new Result($this->driver->accessToken === "provider-token", "delegated token")
+            new Result(
+                $userInfo instanceof UserInfoConverter,
+                "converted user information"
+            ),
+            new Result(
+                $userInfo->getId() === "remote-123",
+                "remote identifier"
+            ),
+            new Result(
+                $this->driver->accessToken === "provider-token",
+                "delegated token"
+            )
         ];
     }
 }

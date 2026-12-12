@@ -20,27 +20,37 @@ interface StateStorage
      * @param string $state Full random state sent to the OAuth2 provider
      * @param string $vendorName Configured provider name bound to the attempt
      * @param int $validUntil Absolute expiration timestamp in Unix seconds
-     * @param string $browserProofHash Hexadecimal SHA-256 hash of the browser proof
+     * @param string $browserProofHash Hexadecimal SHA-256 hash of the browser
+     * proof
      * @throws \Exception If insertion or database access fails
-     *
-     * @return void
+     * @return void No return value
      */
-    public function save(string $state, string $vendorName, int $validUntil, string $browserProofHash): void;
+    public function save(
+        string $state,
+        string $vendorName,
+        int $validUntil,
+        string $browserProofHash
+    ): void;
 
     /**
      * Atomically accepts and deletes a live attempt matching its browser proof
      *
      * A successful deletion accepts the attempt exactly once. A rejected
-     * callback also removes an expired entry belonging to the same browser,
-     * but never deletes a live entry with a mismatched provider or proof.
+     * callback also removes an expired entry belonging to the same browser, but
+     * never deletes a live entry with a mismatched provider or proof.
      *
      * @param string $state State received from the provider callback
      * @param string $vendorName Configured provider handling the callback
-     * @param string $browserProofHash Hexadecimal SHA-256 hash of the received cookie proof
+     * @param string $browserProofHash Hexadecimal SHA-256 hash of the received
+     * cookie proof
      * @return bool True only when exactly one live matching row was deleted
      * @throws \Exception If deletion or database access fails
      */
-    public function consume(string $state, string $vendorName, string $browserProofHash): bool;
+    public function consume(
+        string $state,
+        string $vendorName,
+        string $browserProofHash
+    ): bool;
 
     /**
      * Deletes expired attempts, including abandoned browser login flows

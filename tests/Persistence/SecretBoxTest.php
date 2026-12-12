@@ -16,7 +16,9 @@ final class SecretBoxTest
             $encoded = $box->encrypt($secret);
             $data = base64_decode($encoded, true);
             $results[] = new Result(
-                $data !== false && strlen($data) === SODIUM_CRYPTO_SECRETBOX_NONCEBYTES
+                $data !== false && strlen(
+                    $data
+                ) === SODIUM_CRYPTO_SECRETBOX_NONCEBYTES
                     + SODIUM_CRYPTO_SECRETBOX_MACBYTES + strlen($secret),
                 'ciphertext encodes a nonce and authenticated payload'
             );
@@ -44,12 +46,32 @@ final class SecretBoxTest
         $nonce = str_repeat('n', SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
         $results = [];
         foreach (['', 'JBSWY3DPEHPK3PXP', "binary\0\xff"] as $secret) {
-            $encoded = base64_encode($nonce . sodium_crypto_secretbox($secret, $nonce, $key));
-            $results[] = new Result($box->decrypt($encoded) === $secret, 'decrypts independently generated Sodium ciphertext');
+            $encoded = base64_encode(
+                $nonce . sodium_crypto_secretbox($secret, $nonce, $key)
+            );
+            $results[] = new Result(
+                $box->decrypt($encoded) === $secret,
+                'decrypts independently generated Sodium ciphertext'
+            );
         }
         $data = $nonce . sodium_crypto_secretbox('protected', $nonce, $key);
-        $invalid = ['%%%', '', base64_encode(str_repeat('x', SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + SODIUM_CRYPTO_SECRETBOX_MACBYTES - 1))];
-        foreach ([0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES, strlen($data) - 1] as $position) {
+        $invalid = [
+            '%%%',
+            '',
+            base64_encode(
+                str_repeat(
+                    'x',
+                    SODIUM_CRYPTO_SECRETBOX_NONCEBYTES + SODIUM_CRYPTO_SECRETBOX_MACBYTES - 1
+                )
+            )
+        ];
+        foreach (
+            [
+                0,
+                SODIUM_CRYPTO_SECRETBOX_NONCEBYTES,
+                strlen($data) - 1
+            ] as $position
+        ) {
             $tampered = $data;
             $tampered[$position] = chr(ord($tampered[$position]) ^ 1);
             $invalid[] = base64_encode($tampered);
@@ -57,12 +79,13 @@ final class SecretBoxTest
         foreach ($invalid as $encoded) {
             $results[] = $this->rejectsCiphertext($box, $encoded);
         }
-        $wrongKey = new SecretBox(base64_encode(str_repeat('w', SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
+        $wrongKey = new SecretBox(
+            base64_encode(str_repeat('w', SODIUM_CRYPTO_SECRETBOX_KEYBYTES))
+        );
         $results[] = $this->rejectsCiphertext($wrongKey, base64_encode($data));
         return $results;
     }
 
-    /** Checks explicit keys, environment fallback and restoration of process state. */
     public function keyConfiguration(): array
     {
         $previous = getenv('MFA_ENCRYPTION_KEY');
@@ -72,35 +95,63 @@ final class SecretBoxTest
             putenv('MFA_ENCRYPTION_KEY=' . $key);
             $box = new SecretBox();
             $results[] = new Result(
-                (new SecretBox($key))->decrypt($box->encrypt('environment secret')) === 'environment secret',
+                (new SecretBox(
+                    $key
+                ))->decrypt(
+                    $box->encrypt('environment secret')
+                ) === 'environment secret',
                 'omitted key loads the environment key'
             );
-            foreach (['', '%%%', base64_encode(str_repeat('x', 31)), base64_encode(str_repeat('x', 33))] as $invalid) {
+            foreach (
+                [
+                    '',
+                    '%%%',
+                    base64_encode(str_repeat('x', 31)),
+                    base64_encode(str_repeat('x', 33))
+                ] as $invalid
+            ) {
                 $rejected = false;
                 try {
                     new SecretBox($invalid);
-                } catch (\Lucinda\Framework\ConfigurationException) {
+                } catch (\Lucinda\Framework\Exceptions\ConfigurationException) {
                     $rejected = true;
                 }
-                $results[] = new Result($rejected, 'invalid explicit key is rejected despite valid environment key');
+                $results[] = new Result(
+                    $rejected,
+                    'invalid explicit key is rejected despite valid ' .
+                        'environment key'
+                );
             }
             foreach ([false, 'invalid'] as $environment) {
-                putenv($environment === false ? 'MFA_ENCRYPTION_KEY' : 'MFA_ENCRYPTION_KEY=' . $environment);
+                putenv(
+                    $environment === false
+                        ? 'MFA_ENCRYPTION_KEY' : 'MFA_ENCRYPTION_KEY='
+                        . $environment
+                );
                 $rejected = false;
                 try {
                     new SecretBox();
-                } catch (\Lucinda\Framework\ConfigurationException) {
+                } catch (\Lucinda\Framework\Exceptions\ConfigurationException) {
                     $rejected = true;
                 }
-                $results[] = new Result($rejected, 'missing or malformed environment key is rejected');
+                $results[] = new Result(
+                    $rejected,
+                    'missing or malformed environment key is rejected'
+                );
                 $explicit = new SecretBox($key);
                 $results[] = new Result(
-                    $explicit->decrypt($explicit->encrypt('explicit')) === 'explicit',
+                    $explicit->decrypt(
+                        $explicit->encrypt('explicit')
+                    ) === 'explicit',
                     'valid explicit key overrides the environment'
                 );
             }
         } finally {
-            putenv($previous === false ? 'MFA_ENCRYPTION_KEY' : 'MFA_ENCRYPTION_KEY=' . $previous);
+            putenv(
+                $previous === false
+                    ? 'MFA_ENCRYPTION_KEY' : 'MFA_ENCRYPTION_KEY='
+                    . $previous
+            );
         }
         return $results;
     }
@@ -109,9 +160,17 @@ final class SecretBoxTest
     {
         try {
             $box->decrypt($encoded);
-        } catch (\Lucinda\Framework\Persistence\EncryptionException) {
-            return new Result(true, 'malformed, tampered or wrong-key ciphertext is rejected');
+        } catch (
+            \Lucinda\Framework\Exceptions\Persistence\EncryptionException
+        ) {
+            return new Result(
+                true,
+                'malformed, tampered or wrong-key ciphertext is rejected'
+            );
         }
-        return new Result(false, 'unauthenticated ciphertext must not return plaintext');
+        return new Result(
+            false,
+            'unauthenticated ciphertext must not return plaintext'
+        );
     }
 }

@@ -4,7 +4,6 @@ namespace Test\Lucinda\Framework\NoSQL;
 
 use Test\Lucinda\Framework\Support\AtomicTestSession;
 
-/** Runs persistence invariants against an isolated APCu worker. */
 final class RepresentationStoreTest
 {
     private AtomicTestSession $session;

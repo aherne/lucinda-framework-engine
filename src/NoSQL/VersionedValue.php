@@ -2,7 +2,7 @@
 
 namespace Lucinda\Framework\NoSQL;
 
-use Lucinda\NoSQL\KeyNotFoundException;
+use Lucinda\NoSQL\Exceptions\KeyNotFoundException;
 
 /**
  * Captures the logical value and version observed by one atomic adapter

@@ -13,21 +13,21 @@ $environment = getenv("ENVIRONMENT");
 if (!$environment) {
     die("Value of environment variable 'ENVIRONMENT' could not be detected!");
 }
-define("ENVIRONMENT", $environment);
 
 // handles STDERR flow
 new Lucinda\STDERR\FrontController(
-    __DIR__."/stderr.xml", 
+    __DIR__ . '/xml/stderr.xml',
     __DIR__,
     new ErrorReporter(
         $_SERVER,
-        __DIR__."/xml/stderr/loggers",
-        __DIR__."/xml/stderr/loggers-fatal"
+        __DIR__ . '/xml/stderr/loggers',
+        __DIR__ . '/xml/stderr/loggers-fatal'
     ),
     new FatalErrorResolver(
-        __DIR__."/xml/stderr/application"
+        __DIR__ . '/xml/stderr/application'
     ),
-    new DisplayErrors());
+    new DisplayErrors()
+);
 
 // handles STDOUT flow
 $eventScheduler = new EventScheduler();
@@ -35,9 +35,9 @@ if (PHP_SAPI === "cli") {
     $eventScheduler->add(
         EventType::APPLICATION,
         Lucinda\Project\EventListeners\Console\Error::class
-        );
+    );
     $object = new Lucinda\ConsoleSTDOUT\FrontController(
-        __DIR__."/stdout.xml",
+        __DIR__ . '/xml/stdout.xml',
         $eventScheduler
     );
     $object->run();
@@ -45,9 +45,9 @@ if (PHP_SAPI === "cli") {
     $eventScheduler->add(
         EventType::REQUEST,
         Lucinda\Project\EventListeners\Error::class
-        );
+    );
     $object = new Lucinda\STDOUT\FrontController(
-        __DIR__."/stdout.xml",
+        __DIR__ . '/xml/stdout.xml',
         $eventScheduler
     );
     $object->run();

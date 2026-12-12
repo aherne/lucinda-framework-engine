@@ -21,12 +21,15 @@ final class JsonTest
         try {
             $this->json->encode(INF);
             $invalidValueRejected = false;
-        } catch (\Lucinda\Framework\Json\EncodingException) {
+        } catch (\Lucinda\Framework\Exceptions\Json\EncodingException) {
             $invalidValueRejected = true;
         }
 
         return [
-            new Result($encoded === '{"message":"Bună ziua"}', "unicode is preserved"),
+            new Result(
+                $encoded === '{"message":"Bună ziua"}',
+                "unicode is preserved"
+            ),
             new Result($invalidValueRejected, "invalid value is rejected")
         ];
     }
@@ -40,17 +43,23 @@ final class JsonTest
         try {
             $this->json->decode('{"invalid":}');
             $malformedDocumentRejected = false;
-        } catch (\Lucinda\Framework\Json\DecodingException) {
+        } catch (\Lucinda\Framework\Exceptions\Json\DecodingException) {
             $malformedDocumentRejected = true;
         }
 
         return [
-            new Result($decoded["name"] === "framework", "objects become arrays"),
+            new Result(
+                $decoded["name"] === "framework",
+                "objects become arrays"
+            ),
             new Result(
                 $decoded["id"] === "9223372036854775808",
                 "large integer precision"
             ),
-            new Result($malformedDocumentRejected, "malformed document is rejected")
+            new Result(
+                $malformedDocumentRejected,
+                "malformed document is rejected"
+            )
         ];
     }
 }

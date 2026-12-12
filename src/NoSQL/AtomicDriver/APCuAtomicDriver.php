@@ -2,8 +2,8 @@
 
 namespace Lucinda\Framework\NoSQL\AtomicDriver;
 
-use Lucinda\Framework\ConfigurationException;
-use Lucinda\NoSQL\OperationFailedException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
+use Lucinda\NoSQL\Exceptions\OperationFailedException;
 use Lucinda\NoSQL\Vendor\APCu\Driver;
 use Lucinda\Framework\NoSQL\StorageObservation;
 

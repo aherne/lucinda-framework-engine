@@ -2,6 +2,7 @@
 
 namespace Lucinda\Framework\Persistence\Queries\ConnectionSettings;
 
+use Lucinda\Query\Exceptions\Exception;
 use Lucinda\Framework\Persistence\Queries\Query;
 use Lucinda\Query\Vendor\MySQL\Select;
 
@@ -28,7 +29,7 @@ final class ReadAutocommit extends Query
     /**
      * Defines selected columns and expression aliases
      *
-     * @throws \Lucinda\Query\Exception If a clause definition is invalid
+     * @throws Exception If a clause definition is invalid
      */
     private function setFields(): void
     {

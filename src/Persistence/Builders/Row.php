@@ -3,7 +3,7 @@
 namespace Lucinda\Framework\Persistence\Builders;
 
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
-use Lucinda\Framework\Persistence\Queries\ValidationException;
+use Lucinda\Framework\Exceptions\Persistence\Queries\ValidationException;
 use Lucinda\SQL\DataType;
 
 /**
@@ -18,9 +18,14 @@ final class Row
 {
     /** @var array<string, mixed> Selected values indexed by column name */
     private array $row;
+    /**
+     * Validator normalizing each selected non-null column to its declared type
+     */
     private ParametersValidator $validator;
 
     /**
+     * Initializes the row from the supplied configuration
+     *
      * @param array<string, mixed> $row Selected projection
      * @param ParametersValidator $validator Column validation and normalization
      */
@@ -34,6 +39,9 @@ final class Row
      * Reads a selected column using its expected SQL type.
      *
      * @throws ValidationException If the column is missing or malformed
+     * @param string $key Lookup key used to select the stored entry
+     * @param DataType $dataType Binding type passed to the driver
+     * @return mixed Normalized selected value, preserving SQL NULL
      */
     private function get(string $key, DataType $dataType): mixed
     {
@@ -64,8 +72,9 @@ final class Row
      * Normalizes a string-compatible value without changing SQL NULL.
      *
      * @param string $key Selected column or named parameter identifier.
-     * @return ?string
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If the value cannot satisfy the expected type.
+     * @return ?string Normalized string column value, or null for SQL NULL
+     * @throws ValidationException If the value cannot satisfy the expected
+     * type.
      */
     public function getString(string $key): ?string
     {
@@ -76,8 +85,9 @@ final class Row
      * Normalizes an integer or integer string without changing SQL NULL.
      *
      * @param string $key Selected column or named parameter identifier.
-     * @return ?int
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If the value cannot satisfy the expected type.
+     * @return ?int Normalized integer column value, or null for SQL NULL
+     * @throws ValidationException If the value cannot satisfy the expected
+     * type.
      */
     public function getInteger(string $key): ?int
     {
@@ -88,8 +98,9 @@ final class Row
      * Normalizes the explicitly supported boolean representations.
      *
      * @param string $key Selected column or named parameter identifier.
-     * @return ?bool
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If the value cannot satisfy the expected type.
+     * @return ?bool Normalized boolean column value, or null for SQL NULL
+     * @throws ValidationException If the value cannot satisfy the expected
+     * type.
      */
     public function getBoolean(string $key): ?bool
     {
@@ -99,8 +110,10 @@ final class Row
      * Returns binary bytes or an open stream without consuming the content.
      *
      * @param string $key Selected column or named parameter identifier.
-     * @return resource|string|null Binary content in its existing representation.
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If the value cannot satisfy the expected type.
+     * @return resource | string | null Binary content in its existing
+     * representation.
+     * @throws ValidationException If the value cannot satisfy the expected
+     * type.
      */
     public function getStreamed(string $key): mixed
     {
@@ -118,8 +131,10 @@ final class Row
      * Converts a numeric column to a floating-point value, preserving SQL NULL.
      *
      * @param string $key Selected column or named parameter identifier.
-     * @return ?float
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If the value cannot satisfy the expected type.
+     * @return ?float Normalized floating-point column value, or null for SQL
+     * NULL
+     * @throws ValidationException If the value cannot satisfy the expected
+     * type.
      */
     public function getFloat(string $key): ?float
     {

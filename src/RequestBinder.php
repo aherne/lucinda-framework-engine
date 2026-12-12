@@ -25,7 +25,8 @@ final class RequestBinder
      * Builds a security request from the current MVC request
      *
      * @param Request $request Current HTTP request to normalize
-     * @param string $validPage Resolved application route used by security configuration
+     * @param string $validPage Resolved application route used by security
+     * configuration
      */
     public function __construct(Request $request, string $validPage)
     {
@@ -41,13 +42,14 @@ final class RequestBinder
      * empty string.
      *
      * @param Request $request HTTP request containing the authorization header
-     * @return string Token without the `Bearer` prefix, or an empty string when absent
+     * @return string Token without the `Bearer` prefix, or an empty string when
+     * absent
      */
     private function getAccessToken(Request $request): string
     {
         $accessToken = "";
         $header = $request->headers("Authorization");
-        if ($header && stripos($header, "Bearer ")===0) {
+        if ($header && stripos($header, "Bearer ") === 0) {
             $accessToken = trim(substr($header, 7));
         }
         return $accessToken;
@@ -60,8 +62,11 @@ final class RequestBinder
      * @param string $validPage Resolved route used for security matching
      * @param string $accessToken Extracted bearer token, or an empty string
      */
-    private function setResult(Request $request, string $validPage, string $accessToken): void
-    {
+    private function setResult(
+        Request $request,
+        string $validPage,
+        string $accessToken
+    ): void {
         $requestBound = new WebSecurityRequest();
         $requestBound->setUri($validPage);
         $requestBound->setMethod($request->getMethod()->value);
@@ -75,7 +80,8 @@ final class RequestBinder
     /**
      * Gets the security request built during construction
      *
-     * @return WebSecurityRequest Normalized request ready for the security workflow
+     * @return WebSecurityRequest Normalized request ready for the security
+     * workflow
      */
     public function getResult(): WebSecurityRequest
     {

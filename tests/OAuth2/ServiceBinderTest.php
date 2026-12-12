@@ -17,7 +17,10 @@ final class ServiceBinderTest
 
         return [
             new Result(array_keys($services) === ["Google"], "provider name"),
-            new Result($services["Google"] instanceof ServiceConverter, "converted service")
+            new Result(
+                $services["Google"] instanceof ServiceConverter,
+                "converted service"
+            )
         ];
     }
 
@@ -36,7 +39,11 @@ final class ServiceBinderTest
     private function getDriver(): Driver
     {
         return new Driver(
-            new ClientInformation("client-id", "client-secret", "https://app.example/callback"),
+            new ClientInformation(
+                "client-id",
+                "client-secret",
+                "https://app.example/callback"
+            ),
             new ServerInformation([
                 "authorization_url" => "https://provider.example/authorize",
                 "access_token_url" => "https://provider.example/token",

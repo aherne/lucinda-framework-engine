@@ -2,12 +2,12 @@
 
 namespace Lucinda\Framework\NoSQL\AtomicDriver;
 
-use Lucinda\Framework\RandomGenerationException;
-use Lucinda\Framework\NoSQL\AtomicOperationException;
-use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Exceptions\RandomGenerationException;
+use Lucinda\Framework\Exceptions\NoSQL\AtomicOperationException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
 use Lucinda\NoSQL\Driver;
-use Lucinda\NoSQL\KeyNotFoundException;
-use Lucinda\NoSQL\OperationFailedException;
+use Lucinda\NoSQL\Exceptions\KeyNotFoundException;
+use Lucinda\NoSQL\Exceptions\OperationFailedException;
 use Lucinda\Framework\NoSQL\AtomicDriver as AtomicDriverInterface;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Framework\NoSQL\StorageObservation;
@@ -156,7 +156,9 @@ abstract class AbstractAtomicDriver implements AtomicDriverInterface
             $version = bin2hex(random_bytes(24));
         } catch (\Random\RandomException $error) {
             throw new RandomGenerationException(
-                'Cannot generate secure persistence state', 0, $error
+                'Cannot generate secure persistence state',
+                0,
+                $error
             );
         }
         $record = new StoredValue(

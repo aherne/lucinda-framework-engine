@@ -2,7 +2,9 @@
 
 namespace Lucinda\Framework\OAuth2;
 
-use Lucinda\Framework\RandomGenerationException;
+use Lucinda\Framework\Exceptions\OAuth2\ConfigurationException;
+use Lucinda\Framework\Exceptions\OAuth2\StatePersistenceException;
+use Lucinda\Framework\Exceptions\RandomGenerationException;
 use Lucinda\STDOUT\Cookies;
 use Lucinda\WebSecurity\OAuth2State as OAuth2StateBlueprint;
 
@@ -61,8 +63,11 @@ final class State implements OAuth2StateBlueprint
      *
      * @return void
      */
-    public function save(string $state, string $vendorName, int $validUntil): void
-    {
+    public function save(
+        string $state,
+        string $vendorName,
+        int $validUntil
+    ): void {
         if ($validUntil <= time()) {
             throw new ConfigurationException(
                 "OAuth2 state expiration must be in the future"
@@ -78,11 +83,22 @@ final class State implements OAuth2StateBlueprint
             $browserProof = bin2hex(random_bytes(32));
         } catch (\Random\RandomException $error) {
             throw new RandomGenerationException(
-                'Cannot generate secure persistence state', 0, $error
+                'Cannot generate secure persistence state',
+                0,
+                $error
             );
         }
-        $this->states->save($state, $vendorName, $validUntil, hash("sha256", $browserProof));
-        $this->setBrowserProofCookie($this->getCookieName($state), $browserProof, $validUntil);
+        $this->states->save(
+            $state,
+            $vendorName,
+            $validUntil,
+            hash("sha256", $browserProof)
+        );
+        $this->setBrowserProofCookie(
+            $this->getCookieName($state),
+            $browserProof,
+            $validUntil
+        );
     }
 
     /**
@@ -106,10 +122,20 @@ final class State implements OAuth2StateBlueprint
             return false;
         }
         $browserProof = $this->cookies->get($cookieName);
-        if (!is_string($browserProof) || preg_match('/\A[0-9a-f]{64}\z/', $browserProof) !== 1) {
+        if (
+            !is_string(
+                $browserProof
+            ) || preg_match('/\A[0-9a-f]{64}\z/', $browserProof) !== 1
+        ) {
             return false;
         }
-        if (!$this->states->consume($state, $vendorName, hash("sha256", $browserProof))) {
+        if (
+            !$this->states->consume(
+                $state,
+                $vendorName,
+                hash("sha256", $browserProof)
+            )
+        ) {
             return false;
         }
 
@@ -130,7 +156,7 @@ final class State implements OAuth2StateBlueprint
      */
     private function getCookieName(string $state): string
     {
-        return "__Host-lucinda_oauth2_".hash("sha256", $state);
+        return "__Host-lucinda_oauth2_" . hash("sha256", $state);
     }
 
     /**
@@ -148,15 +174,20 @@ final class State implements OAuth2StateBlueprint
      *
      * @return void
      */
-    private function setBrowserProofCookie(string $cookieName, string $browserProof, int $expirationTime): void
-    {
-        if (!setcookie($cookieName, $browserProof, [
+    private function setBrowserProofCookie(
+        string $cookieName,
+        string $browserProof,
+        int $expirationTime
+    ): void {
+        if (
+            !setcookie($cookieName, $browserProof, [
             "expires" => $expirationTime,
             "path" => "/",
             "secure" => true,
             "httponly" => true,
             "samesite" => "Lax",
-        ])) {
+            ])
+        ) {
             throw new StatePersistenceException(
                 "Unable to write OAuth2 browser proof cookie"
             );

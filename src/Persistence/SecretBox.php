@@ -2,8 +2,9 @@
 
 namespace Lucinda\Framework\Persistence;
 
-use Lucinda\Framework\RandomGenerationException;
-use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Exceptions\Persistence\EncryptionException;
+use Lucinda\Framework\Exceptions\RandomGenerationException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
 
 /**
  * Encrypts and authenticates MFA secrets using one instance-owned private key
@@ -57,7 +58,9 @@ final class SecretBox
             $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
         } catch (\Random\RandomException $error) {
             throw new RandomGenerationException(
-                'Cannot generate secure persistence state', 0, $error
+                'Cannot generate secure persistence state',
+                0,
+                $error
             );
         }
         try {

@@ -23,7 +23,8 @@ final class MySQL extends AbstractQuery
     /**
      * Returns the backend expression executed for this operation.
      *
-     * @return string
+     * @return string SQL expression implementing the vendor-specific
+     * advisory-lock operation
      */
     protected function getExpression(): string
     {

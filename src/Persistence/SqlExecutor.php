@@ -2,6 +2,9 @@
 
 namespace Lucinda\Framework\Persistence;
 
+use Lucinda\Framework\Exceptions\Persistence\QueryTypeException;
+use Lucinda\Framework\Exceptions\Persistence\TransactionException;
+use Lucinda\Framework\Exceptions\Persistence\UnsupportedDriverException;
 use Lucinda\Framework\Persistence\Queries\ConnectionSettings\ReadAutocommit;
 use Lucinda\Framework\Persistence\Queries\Query;
 use Lucinda\Framework\Persistence\Results\Write;
@@ -61,7 +64,8 @@ final class SqlExecutor
      *
      * @param Lucinda\Framework\Persistence\Queries\Query $query Generated
      * operation carrying explicitly typed runtime bindings.
-     * @return Lucinda\Framework\Persistence\Results\Read
+     * @return Lucinda\Framework\Persistence\Results\Read Assertion result
+     * carrying the check outcome and diagnostic label
      * @throws QueryTypeException If the statement category is inappropriate.
      */
     public function read(Query $query): Read
@@ -77,7 +81,8 @@ final class SqlExecutor
      *
      * @param Lucinda\Framework\Persistence\Queries\Query $query Generated
      * operation carrying explicitly typed runtime bindings.
-     * @return Lucinda\Framework\Persistence\Results\Write
+     * @return Lucinda\Framework\Persistence\Results\Write Assertion result
+     * carrying the check outcome and diagnostic label
      * @throws QueryTypeException If the statement category is inappropriate.
      */
     public function write(Query $query): Write
@@ -151,13 +156,20 @@ final class SqlExecutor
         if ($this->getVendor() !== SqlVendor::MySQL) {
             return;
         }
-        $value = $this->read(new ReadAutocommit())->toValue(DataType::BOOLEAN); // MySQL case
+        $value = $this->read(new ReadAutocommit())->toValue(DataType::BOOLEAN);
+        // MySQL case
         if (empty($value)) {
             throw new TransactionException('MySQL autocommit must be enabled');
         }
     }
 
-    /** Gets the dialect of the retained connection. */
+    /**
+     * Gets the dialect of the retained connection.
+     *
+     * @return SqlVendor SQL dialect detected for the retained connection
+     * @throws UnsupportedDriverException If get vendor cannot complete with the
+     * supplied dependencies
+     */
     public function getVendor(): SqlVendor
     {
         return match ($this->connection->getDriverName()) {

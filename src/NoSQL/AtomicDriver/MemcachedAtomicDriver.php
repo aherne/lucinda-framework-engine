@@ -2,7 +2,7 @@
 
 namespace Lucinda\Framework\NoSQL\AtomicDriver;
 
-use Lucinda\NoSQL\OperationFailedException;
+use Lucinda\NoSQL\Exceptions\OperationFailedException;
 use Lucinda\NoSQL\Vendor\Memcached\Driver;
 use Lucinda\Framework\NoSQL\StorageObservation;
 
@@ -44,7 +44,9 @@ final class MemcachedAtomicDriver extends AbstractAtomicDriver
             $result = $this->client->get($key, null, \Memcached::GET_EXTENDED);
         } catch (\MemcachedException $error) {
             throw new OperationFailedException(
-                'Memcached read failed', 0, $error
+                'Memcached read failed',
+                0,
+                $error
             );
         }
         if ($this->client->getResultCode() === \Memcached::RES_NOTFOUND) {
@@ -94,7 +96,9 @@ final class MemcachedAtomicDriver extends AbstractAtomicDriver
             }
         } catch (\MemcachedException $error) {
             throw new OperationFailedException(
-                'Memcached replacement failed', 0, $error
+                'Memcached replacement failed',
+                0,
+                $error
             );
         }
         if ($accepted) {

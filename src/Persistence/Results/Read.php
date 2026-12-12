@@ -2,7 +2,7 @@
 
 namespace Lucinda\Framework\Persistence\Results;
 
-use Lucinda\Framework\Persistence\ResultException;
+use Lucinda\Framework\Exceptions\Persistence\ResultException;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
 use Lucinda\SQL\DataType;
@@ -14,7 +14,13 @@ use Lucinda\SQL\StatementResults;
  */
 final class Read
 {
+    /**
+     * Executed SQL results inspected by the assertion
+     */
     private StatementResults $statementResults;
+    /**
+     * Validator used while converting each selected SQL result row
+     */
     private ParametersValidator $validator;
 
     /**
@@ -33,7 +39,7 @@ final class Read
      * Validates the next scalar and returns null when no value exists.
      *
      * @param Lucinda\SQL\DataType $dataType Explicit expected SQL value type.
-     * @return mixed
+     * @return mixed Resolved to value produced by this read
      */
     public function toValue(DataType $dataType): mixed
     {
@@ -57,7 +63,10 @@ final class Read
         $values = $this->statementResults->toColumn();
         $output = [];
         foreach ($values as $value) {
-            $output[] = ($value!==null?$this->validator->validate($value, $dataType):null);
+            $output[] = ($value !== null ? $this->validator->validate(
+                $value,
+                $dataType
+            ) : null);
         }
         return $output;
     }
@@ -72,15 +81,19 @@ final class Read
      * @param Lucinda\SQL\DataType $dataTypeValue Expected type of each non-null
      * mapped value.
      * @return array<int|string, mixed> Values indexed by normalized keys.
+     * @throws ResultException If to map cannot complete with the supplied
+     * dependencies
      */
     public function toMap(
         string $keyColumn,
         string $valueColumn,
         DataType $dataTypeKey,
         DataType $dataTypeValue
-        ): array
-    {
-        if ($dataTypeKey !== DataType::STRING && $dataTypeKey !== DataType::INTEGER) {
+    ): array {
+        if (
+            $dataTypeKey !== DataType::STRING
+                && $dataTypeKey !== DataType::INTEGER
+        ) {
             throw new ResultException(
                 "Only integers and strings are allowed to be keys"
             );
@@ -108,7 +121,8 @@ final class Read
      * Wraps the next projection as a typed row, returning null at end of
      * results.
      *
-     * @return ?Lucinda\Framework\Persistence\Builders\Row
+     * @return ?Lucinda\Framework\Persistence\Builders\Row Resolved to row
+     * produced by this read
      */
     public function toRow(): ?Row
     {

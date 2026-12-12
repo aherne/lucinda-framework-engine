@@ -2,7 +2,7 @@
 
 namespace Lucinda\Framework\Persistence;
 
-use Lucinda\Framework\Json\EncodingException;
+use Lucinda\Framework\Exceptions\Json\EncodingException;
 
 /**
  * Identifies one failure window by scope, subject and canonical client address
@@ -39,7 +39,9 @@ final class ThrottleBucket
             );
         } catch (\JsonException $error) {
             throw new EncodingException(
-                'Cannot encode throttle identity', 0, $error
+                'Cannot encode throttle identity',
+                0,
+                $error
             );
         }
         $this->key = hash('sha256', $identity);

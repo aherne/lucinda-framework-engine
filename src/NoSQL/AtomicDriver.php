@@ -3,7 +3,7 @@
 namespace Lucinda\Framework\NoSQL;
 
 use Lucinda\NoSQL\Driver;
-use Lucinda\NoSQL\OperationFailedException;
+use Lucinda\NoSQL\Exceptions\OperationFailedException;
 
 /**
  * Adds versioned atomic operations to the ordinary key-value driver contract

@@ -16,7 +16,10 @@ final class PostgreSQL extends AbstractQuery
      */
     protected function setParameters(string $name): void
     {
-        $parts = unpack('Nfirst/Nsecond', substr(hash('sha256', $name, true), 0, 8));
+        $parts = unpack(
+            'Nfirst/Nsecond',
+            substr(hash('sha256', $name, true), 0, 8)
+        );
         $this->parameters = new Parameters();
         foreach ($parts as $part => $value) {
             $value = $value > 0x7fffffff ? $value - 0x100000000 : $value;
@@ -27,12 +30,13 @@ final class PostgreSQL extends AbstractQuery
     /**
      * Returns the backend expression executed for this operation.
      *
-     * @return string
+     * @return string SQL expression implementing the vendor-specific
+     * advisory-lock operation
      */
     protected function getExpression(): string
     {
-        return 'CASE WHEN pg_advisory_unlock('.
+        return 'CASE WHEN pg_advisory_unlock(' .
             'CAST(:first AS integer), CAST(:second AS integer)'
-            .') THEN 1 ELSE 0 END';
+            . ') THEN 1 ELSE 0 END';
     }
 }

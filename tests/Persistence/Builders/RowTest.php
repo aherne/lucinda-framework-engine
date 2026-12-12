@@ -4,11 +4,10 @@ namespace Test\Lucinda\Framework\Persistence\Builders;
 
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
-use Lucinda\Framework\Persistence\Queries\ValidationException;
+use Lucinda\Framework\Exceptions\Persistence\Queries\ValidationException;
 use Lucinda\UnitTest\Result;
 use Test\Lucinda\Framework\Support\Assertions;
 
-/** Exercises nullable projections, normalization and column-specific failures. */
 final class RowTest
 {
     private ParametersValidator $validator;
@@ -21,7 +20,10 @@ final class RowTest
     public function getString(): array
     {
         return $this->check('getString', [
-            [null, null], ['', ''], ['0012', '0012'], ["binary\0\xff", "binary\0\xff"],
+            [
+                null,
+                null
+            ], ['', ''], ['0012', '0012'], ["binary\0\xff", "binary\0\xff"],
             [12, '12'], [1.5, '1.5'],
         ], [false, true, [], new \stdClass()]);
     }
@@ -34,14 +36,19 @@ final class RowTest
             $valid[] = [(string) $value, $value];
         }
         return $this->check('getInteger', $valid, [
-            true, false, 1.0, '', '1.5', '1e2', 'not an integer', (string) PHP_INT_MAX . '0', [], new \stdClass(),
+            true, false, 1.0, '', '1.5', '1e2', 'not an integer',
+                 (string) PHP_INT_MAX
+                . '0', [], new \stdClass(),
         ]);
     }
 
     public function getBoolean(): array
     {
         return $this->check('getBoolean', [
-            [null, null], [true, true], [false, false], [0, false], ['0', false],
+            [
+                null,
+                null
+            ], [true, true], [false, false], [0, false], ['0', false],
             [1, true], ['1', true], ['true', true], ['false', false],
         ], [-1, 2, '2', 'TRUE', 1.0, [], new \stdClass()]);
     }
@@ -79,19 +86,24 @@ final class RowTest
         return $results;
     }
 
-    /** Checks actual return types and distinguishes missing columns from present SQL NULL. */
     private function check(string $method, array $valid, array $invalid): array
     {
         $results = [];
         foreach ($valid as [$value, $expected]) {
             $results[] = new Result(
-                (new Row(['value' => $value], $this->validator))->$method('value') === $expected,
+                (new Row(
+                    ['value' => $value],
+                    $this->validator
+                ))->$method('value') === $expected,
                 $method . ' preserves its documented nullable type'
             );
         }
         foreach ($invalid as $value) {
             $results[] = Assertions::throws(
-                fn() => (new Row(['value' => $value], $this->validator))->$method('value'),
+                fn() => (new Row(
+                    ['value' => $value],
+                    $this->validator
+                ))->$method('value'),
                 ValidationException::class,
                 $method . ' rejects ' . get_debug_type($value)
             );
@@ -104,7 +116,10 @@ final class RowTest
                 && $error->getExpectedValueType() === ''
                 && $error->getActualValueType() === '';
         }
-        $results[] = new Result($missing, $method . ' identifies a missing column');
+        $results[] = new Result(
+            $missing,
+            $method . ' identifies a missing column'
+        );
         return $results;
     }
 }

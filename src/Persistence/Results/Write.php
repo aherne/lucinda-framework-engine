@@ -14,6 +14,9 @@ use Lucinda\SQL\StatementResults;
  */
 final class Write
 {
+    /**
+     * Executed SQL results inspected by the assertion
+     */
     private StatementResults $statementResults;
 
     /**

@@ -5,7 +5,7 @@ namespace Test\Lucinda\Framework\Persistence\Queries\Throttles;
 use Lucinda\Framework\Persistence\Queries\Throttles\PenalizeAttempt;
 use Lucinda\Framework\Persistence\SqlVendor;
 use Lucinda\SQL\DataType;
-use Test\Lucinda\Framework\Persistence\Queries\QueryContract;
+use Test\Lucinda\Framework\Support\QueryContract;
 
 class PenalizeAttemptTest extends QueryContract
 {
@@ -20,11 +20,53 @@ class PenalizeAttemptTest extends QueryContract
                     ':key' => ['value' => $key, 'type' => DataType::STRING],
                     ':expires' => ['value' => 130, 'type' => DataType::INTEGER],
                     ':now' => ['value' => 100, 'type' => DataType::INTEGER],
-                    ':reset_now' => ['value' => 100, 'type' => DataType::INTEGER],
-                    ':reset_expires' => ['value' => 130, 'type' => DataType::INTEGER],
+                    ':reset_now' => [
+                        'value' => 100,
+                        'type' => DataType::INTEGER
+                    ],
+                    ':reset_expires' => [
+                        'value' => 130,
+                        'type' => DataType::INTEGER
+                    ],
                 ],
                 false,
-                $vendor === SqlVendor::MySQL ? 'ON DUPLICATE KEY UPDATE' : 'ON CONFLICT (bucket) DO UPDATE SET',
+                $vendor === SqlVendor::MySQL
+                    ? 'ON DUPLICATE KEY UPDATE' : 'ON CONFLICT (bucket) DO UPDATE SET',
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
             ];
         }
         return $cases;

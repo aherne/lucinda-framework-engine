@@ -4,7 +4,6 @@ namespace Test\Lucinda\Framework\Persistence;
 
 use Test\Lucinda\Framework\Support\AtomicTestSession;
 
-/** Runs persistence invariants against an isolated APCu worker. */
 final class NoSqlExecutorTest
 {
     private AtomicTestSession $session;

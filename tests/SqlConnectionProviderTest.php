@@ -3,8 +3,8 @@
 namespace Test\Lucinda\Framework;
 
 use Lucinda\Framework\SqlConnectionProvider;
-use Lucinda\SQL\ConfigurationException;
-use Lucinda\SQL\Exception;
+use Lucinda\SQL\Exceptions\ConfigurationException;
+use Lucinda\SQL\Exceptions\Exception;
 use Lucinda\UnitTest\Result;
 use Test\Lucinda\Framework\Support\Fixture;
 
@@ -12,7 +12,9 @@ final class SqlConnectionProviderTest
 {
     public function getConnection()
     {
-        $provider = new SqlConnectionProvider(Fixture::node("empty-application"));
+        $provider = new SqlConnectionProvider(
+            Fixture::node("empty-application")
+        );
 
         try {
             $provider->getConnection();
@@ -39,7 +41,7 @@ final class SqlConnectionProviderTest
         foreach (["sql-duplicate", "sql-missing-name"] as $fixture) {
             try {
                 new SqlConnectionProvider(Fixture::node($fixture));
-                $results[] = new Result(false, $fixture." was accepted");
+                $results[] = new Result(false, $fixture . " was accepted");
             } catch (ConfigurationException) {
                 $results[] = new Result(true, $fixture);
             }

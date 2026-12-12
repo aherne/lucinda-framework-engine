@@ -4,7 +4,7 @@ namespace Test\Lucinda\Framework\Persistence\Queries\Throttles;
 
 use Lucinda\Framework\Persistence\Queries\Throttles\DeleteExpiredWindows;
 use Lucinda\SQL\DataType;
-use Test\Lucinda\Framework\Persistence\Queries\QueryContract;
+use Test\Lucinda\Framework\Support\QueryContract;
 
 final class DeleteExpiredWindowsTest extends QueryContract
 {

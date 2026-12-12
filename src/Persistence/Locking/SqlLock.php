@@ -2,8 +2,10 @@
 
 namespace Lucinda\Framework\Persistence\Locking;
 
-use Lucinda\Framework\Json\EncodingException;
-use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Exceptions\Persistence\Locking\LockOwnershipException;
+use Lucinda\Framework\Exceptions\Persistence\Locking\LockTimeoutException;
+use Lucinda\Framework\Exceptions\Json\EncodingException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
 use Lucinda\Framework\Persistence\Queries\Locks\AcquireLock;
 use Lucinda\Framework\Persistence\Queries\Locks\ReleaseLock;
 use Lucinda\Framework\Persistence\SqlExecutor;
@@ -69,7 +71,9 @@ final class SqlLock implements Lock
             );
         } catch (\JsonException $error) {
             throw new EncodingException(
-                'Cannot encode lock identity', 0, $error
+                'Cannot encode lock identity',
+                0,
+                $error
             );
         }
         if ($name === $this->name) {

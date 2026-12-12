@@ -2,7 +2,8 @@
 
 namespace Lucinda\Framework\NoSQL;
 
-use Lucinda\Framework\Persistence\ContentionException;
+use Lucinda\Framework\Exceptions\NoSQL\RecordValidationException;
+use Lucinda\Framework\Exceptions\Persistence\ContentionException;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Migration\Status;
 use Lucinda\Framework\Persistence\NoSqlExecutor;

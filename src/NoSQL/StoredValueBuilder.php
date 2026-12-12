@@ -2,7 +2,8 @@
 
 namespace Lucinda\Framework\NoSQL;
 
-use Lucinda\NoSQL\OperationFailedException;
+use Lucinda\Framework\Exceptions\NoSQL\RecordValidationException;
+use Lucinda\NoSQL\Exceptions\OperationFailedException;
 
 /**
  * Validates and decodes the representation of one atomic storage record
@@ -40,7 +41,7 @@ final class StoredValueBuilder
             if (!is_array($data) || $this->isDataInvalid($data)) {
                 throw new RecordValidationException('Invalid record fields');
             }
-            
+
             $bytes = base64_decode($data['payload'], true);
             if ($bytes === false) {
                 throw new RecordValidationException('Invalid payload bytes');
@@ -74,8 +75,8 @@ final class StoredValueBuilder
 
     /**
      * Detects missing or unsupported metadata before payload decoding
-     * 
-     * @param array $data
+     *
+     * @param array $data Decoded atomic record metadata and payload to validate
      * @return bool True when encoded record metadata is invalid.
      */
     private function isDataInvalid(array $data): bool

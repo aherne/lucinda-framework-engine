@@ -11,7 +11,8 @@ final class MySQL extends AbstractQuery
     /**
      * Creates the insertion builder for this SQL vendor.
      *
-     * @return Lucinda\Query\Insert
+     * @return Lucinda\Query\Insert Resolved create insert produced by this my
+     * sql
      */
     protected function createInsert(): Insert
     {

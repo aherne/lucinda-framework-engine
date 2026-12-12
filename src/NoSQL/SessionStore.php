@@ -2,8 +2,10 @@
 
 namespace Lucinda\Framework\NoSQL;
 
-use Lucinda\Framework\ConfigurationException;
-use Lucinda\Framework\Persistence\ContentionException;
+use Lucinda\Framework\Exceptions\Persistence\Queries\ValidationException;
+use Lucinda\Framework\Exceptions\NoSQL\RecordValidationException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
+use Lucinda\Framework\Exceptions\Persistence\ContentionException;
 use Lucinda\Framework\NoSQL\VersionedValue;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
@@ -52,7 +54,7 @@ final class SessionStore
      * @return array{token: string, lease_expires: int, payload: string,
      *     payload_expires: int} Validated session and ownership fields
      * @throws RecordValidationException If stored fields are malformed
-     * @throws \Lucinda\Framework\Persistence\Queries\ValidationException If a
+     * @throws ValidationException If a
      * session column has an incompatible type
      */
     private function getRecord(VersionedValue $snapshot): array

@@ -4,19 +4,11 @@ namespace Test\Lucinda\Framework\NoSQL;
 
 use Lucinda\Framework\NoSQL\StoredValue;
 use Lucinda\Framework\NoSQL\StoredValueBuilder;
-use Lucinda\NoSQL\OperationFailedException;
+use Lucinda\NoSQL\Exceptions\OperationFailedException;
 use Lucinda\UnitTest\Result;
 
-/**
- * Requires corrupt records to fail instead of becoming missing values
- */
 final class StoredValueBuilderTest
 {
-    /**
-     * Exercises valid records and malformed wire representations
-     *
-     * @return list<Result> Record-decoding assertions
-     */
     public function build(): array
     {
         $stored = new StoredValue('v', 0.0, ['binary' => "x\0\xff"]);

@@ -2,7 +2,7 @@
 
 namespace Lucinda\Framework\NoSQL;
 
-use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
 
 /**
  * Owns the NoSQL key namespace for one application and environment

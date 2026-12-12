@@ -3,7 +3,7 @@
 namespace Lucinda\Framework\Persistence\Builders;
 
 use Lucinda\Framework\Persistence\Entities\Entity;
-use Lucinda\Framework\Persistence\Queries\ValidationException;
+use Lucinda\Framework\Exceptions\Persistence\Queries\ValidationException;
 
 /**
  * Builds a concrete persistence entity from one validated row

@@ -3,8 +3,8 @@
 namespace Test\Lucinda\Framework;
 
 use Lucinda\Framework\NoSqlDriverProvider;
-use Lucinda\NoSQL\ConfigurationException;
-use Lucinda\NoSQL\ConnectionException;
+use Lucinda\NoSQL\Exceptions\ConfigurationException;
+use Lucinda\NoSQL\Exceptions\ConnectionException;
 use Lucinda\NoSQL\Vendor\APCu\Driver;
 use Lucinda\UnitTest\Result;
 use Test\Lucinda\Framework\Support\Fixture;
@@ -23,7 +23,10 @@ final class NoSqlDriverProviderTest
         return [
             new Result($first instanceof Driver, "APCu driver"),
             new Result($first === $second, "driver is cached"),
-            new Result($multiple->getDriver("") instanceof Driver, "unnamed APCu driver"),
+            new Result(
+                $multiple->getDriver("") instanceof Driver,
+                "unnamed APCu driver"
+            ),
             new Result(
                 $multiple->getDriver("secondary") instanceof Driver,
                 "named APCu driver"
@@ -35,10 +38,16 @@ final class NoSqlDriverProviderTest
     {
         $results = [];
 
-        foreach (["nosql-duplicate", "nosql-missing-name", "nosql-unsupported"] as $fixture) {
+        foreach (
+            [
+                "nosql-duplicate",
+                "nosql-missing-name",
+                "nosql-unsupported"
+            ] as $fixture
+        ) {
             try {
                 new NoSqlDriverProvider(Fixture::node($fixture));
-                $results[] = new Result(false, $fixture." was accepted");
+                $results[] = new Result(false, $fixture . " was accepted");
             } catch (ConfigurationException) {
                 $results[] = new Result(true, $fixture);
             }
@@ -54,16 +63,9 @@ final class NoSqlDriverProviderTest
 
         return $results;
     }
-    /**
-     * Checks lazy atomic adaptation without requiring APCu in the parent CLI
-     *
-     * @return list<Result> Provider integration assertions
-     */
     public function getAtomicDriver(): array
     {
         $session = new AtomicTestSession('apcu');
         return $session->run('provider');
     }
-        
-
 }

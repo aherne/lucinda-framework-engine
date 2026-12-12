@@ -2,6 +2,7 @@
 
 namespace Lucinda\Framework\OAuth2;
 
+use Lucinda\Framework\Exceptions\OAuth2\ConfigurationException;
 use Lucinda\OAuth2\Driver as OAuth2ClientDriver;
 use Lucinda\WebSecurity\OAuth2Service;
 
@@ -20,12 +21,14 @@ final class ServiceBinder
      * @var array<string,OAuth2Service> Adapted services keyed by provider class
      * name
      */
-    private array $services=[];
+    private array $services = [];
 
     /**
      * Converts the supplied OAuth2 client drivers into security services
      *
      * @param OAuth2ClientDriver[] $oauth2Drivers Provider drivers to adapt
+     * @throws ConfigurationException If required construction inputs or
+     * dependencies are invalid
      */
     public function __construct(array $oauth2Drivers)
     {
@@ -34,7 +37,7 @@ final class ServiceBinder
 
             if (isset($this->services[$vendorName])) {
                 throw new ConfigurationException(
-                    "Duplicate OAuth2 provider: ".$vendorName
+                    "Duplicate OAuth2 provider: " . $vendorName
                 );
             }
 

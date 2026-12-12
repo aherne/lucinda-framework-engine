@@ -23,14 +23,23 @@ final class RequestBinderTest
         return [
             new Result($bound->getUri() === "articles/{id}", "route"),
             new Result($bound->getContextPath() === "/app", "context path"),
-            new Result($bound->getIpAddress() === "192.0.2.10", "client address"),
+            new Result(
+                $bound->getIpAddress() === "192.0.2.10",
+                "client address"
+            ),
             new Result($bound->getMethod() === "GET", "request method"),
             new Result(
                 $bound->getParameters() === ["search" => "framework"],
                 "parameters"
             ),
-            new Result($bound->getAccessToken() === "provider-token", "bearer token"),
-            new Result($withoutAuthorization->getAccessToken() === "", "missing token")
+            new Result(
+                $bound->getAccessToken() === "provider-token",
+                "bearer token"
+            ),
+            new Result(
+                $withoutAuthorization->getAccessToken() === "",
+                "missing token"
+            )
         ];
     }
 }

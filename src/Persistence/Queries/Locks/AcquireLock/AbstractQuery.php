@@ -2,13 +2,20 @@
 
 namespace Lucinda\Framework\Persistence\Queries\Locks\AcquireLock;
 
-use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
 use Lucinda\Framework\Persistence\Queries\Query;
 use Lucinda\Query\Clause\Fields;
 
-/** Owns the common lifecycle and rendering of a scalar advisory-lock operation. @internal */
+/**
+ * Owns the common lifecycle and rendering of a scalar advisory-lock operation.
+ *
+ * @internal
+ */
 abstract class AbstractQuery extends Query
 {
+    /**
+     * Selected advisory-lock expression and its result-column alias
+     */
     protected Fields $fields;
 
     /**
@@ -17,6 +24,8 @@ abstract class AbstractQuery extends Query
      * @param string $name Stable advisory-lock identity shared by contenders.
      * @param int $timeout Maximum MySQL wait in seconds; PostgreSQL retries are
      * coordinated by SqlLock.
+     * @throws ConfigurationException If required construction inputs or
+     * dependencies are invalid
      */
     public function __construct(string $name, int $timeout = 10)
     {
@@ -51,14 +60,16 @@ abstract class AbstractQuery extends Query
     /**
      * Returns the backend expression executed for this operation.
      *
-     * @return string
+     * @return string SQL expression implementing the vendor-specific
+     * advisory-lock operation
      */
     abstract protected function getExpression(): string;
 
     /**
      * Renders the operation as SQL with named placeholders.
      *
-     * @return string
+     * @return string Generated SQL statement containing bound-value
+     * placeholders
      */
     public function getSql(): string
     {
@@ -68,7 +79,8 @@ abstract class AbstractQuery extends Query
     /**
      * Reports whether this operation returns selected rows.
      *
-     * @return bool
+     * @return bool True when execution returns selected rows; false for a write
+     * operation
      */
     public function isSelection(): bool
     {

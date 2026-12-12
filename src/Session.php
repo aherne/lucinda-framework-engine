@@ -20,10 +20,15 @@ final class Session implements SecuritySession
     /**
      * Captures the session already configured by the MVC runtime
      *
-     * @param MvcSession $session Shared MVC session, started before security runs
+     * @param MvcSession $session Shared MVC session, started before security
+     * runs
      */
-    public function __construct(private MvcSession $session)
-    {
+    public function __construct(
+        /**
+         * Shared MVC session whose lifecycle remains owned by the caller
+         */
+        private MvcSession $session
+    ) {
     }
 
     /**
@@ -44,7 +49,9 @@ final class Session implements SecuritySession
      */
     public function get(string $key): mixed
     {
-        return $this->session->contains($key) ? $this->session->get($key) : null;
+        return $this->session->contains(
+            $key
+        ) ? $this->session->get($key) : null;
     }
 
     /**

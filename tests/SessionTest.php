@@ -4,15 +4,8 @@ namespace Test\Lucinda\Framework;
 
 use Lucinda\UnitTest\Result;
 
-/**
- * Verifies the adapter against real MVC and PHP sessions in isolated processes
- *
- * Each scenario uses private temporary storage so identifier rotation, headers,
- * and process-level PHP settings cannot interfere with other tests.
- */
 final class SessionTest
 {
-    /** Checks that constructing the adapter neither starts nor configures PHP. */
     public function isStarted()
     {
         return $this->run(<<<'PHP'
@@ -27,7 +20,6 @@ $checks['observes MVC shutdown'] = !$adapter->isStarted();
 PHP);
     }
 
-    /** Checks absent keys and values written directly through MVC. */
     public function get()
     {
         return $this->run(<<<'PHP'
@@ -35,14 +27,17 @@ $mvc->start();
 $adapter = new \Lucinda\Framework\Session($mvc);
 $checks['absent key returns null'] = $adapter->get('absent') === null;
 $checks['absent read creates no entry'] = $_SESSION === [];
-foreach (['text' => 'value', 'false' => false, 'zero' => 0, 'empty' => '', 'null' => null, 'array' => ['id' => 7]] as $key => $value) {
+$values = [
+    'text' => 'value', 'false' => false, 'zero' => 0,
+    'empty' => '', 'null' => null, 'array' => ['id' => 7],
+];
+foreach ($values as $key => $value) {
     $mvc->set($key, $value);
     $checks['reads MVC value '.$key] = $adapter->get($key) === $value;
 }
 PHP);
     }
 
-    /** Checks that adapter writes share the injected MVC session. */
     public function set()
     {
         return $this->run(<<<'PHP'
@@ -55,7 +50,6 @@ $checks['overwrites preserve false'] = $mvc->get('identity') === false;
 PHP);
     }
 
-    /** Checks that rotation preserves data and removes the old backing file. */
     public function regenerateID()
     {
         return $this->run(<<<'PHP'
@@ -78,7 +72,6 @@ $checks['new identifier retains persisted data'] = session_id() === $newID
 PHP);
     }
 
-    /** Checks that clearing empties all data without rotating or closing. */
     public function clear()
     {
         return $this->run(<<<'PHP'
@@ -99,34 +92,32 @@ $checks['cleared session remains writable'] = $mvc->get('after_clear') === 'usab
 PHP);
     }
 
-    /**
-     * Executes a scenario with isolated PHP state and translates its assertions
-     *
-     * @param string $scenario PHP statements populating named boolean checks
-     * @return Result[] Assertions returned by the child process
-     * @throws \RuntimeException If the process or scenario fails
-     */
     private function run(string $scenario): array
     {
         $directory = __DIR__;
         // Package checkouts use vendor/autoload.php; installed packages share
         // the enclosing application's vendor/autoload.php.
         while (true) {
-            if (is_file($directory.'/vendor/autoload.php')) {
-                $autoload = $directory.'/vendor/autoload.php';
+            if (is_file($directory . '/vendor/autoload.php')) {
+                $autoload = $directory . '/vendor/autoload.php';
                 break;
             }
-            if (basename($directory) === 'vendor' && is_file($directory.'/autoload.php')) {
-                $autoload = $directory.'/autoload.php';
+            if (
+                basename(
+                    $directory
+                ) === 'vendor' && is_file($directory . '/autoload.php')
+            ) {
+                $autoload = $directory . '/autoload.php';
                 break;
             }
             $parent = dirname($directory);
             if ($parent === $directory) {
-                throw new \RuntimeException('Cannot locate Composer autoload.php');
+                throw new \RuntimeException('Cannot locate Composer ' .
+                    'autoload.php');
             }
             $directory = $parent;
         }
-        $script = 'require '.var_export($autoload, true).';'. <<<'PHP'
+        $script = 'require ' . var_export($autoload, true) . ';' . <<<'PHP'
 $directory = sys_get_temp_dir().'/lucinda-session-'.bin2hex(random_bytes(12));
 if (!mkdir($directory, 0700)) { throw new RuntimeException('Cannot create session storage'); }
 ini_set('session.save_handler', 'files');
@@ -147,8 +138,11 @@ PHP;
 }
 echo json_encode($checks, JSON_THROW_ON_ERROR);
 PHP;
-        $process = proc_open([PHP_BINARY, '-d', 'display_errors=stderr', '-r', $script],
-            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $process = proc_open(
+            [PHP_BINARY, '-d', 'display_errors=stderr', '-r', $script],
+            [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            $pipes
+        );
         if (!is_resource($process)) {
             throw new \RuntimeException('Cannot start isolated session test');
         }
@@ -159,10 +153,17 @@ PHP;
         fclose($pipes[2]);
         $exitCode = proc_close($process);
         if ($exitCode !== 0 || $errors !== '') {
-            throw new \RuntimeException('Session test process failed: '.$errors);
+            throw new \RuntimeException('Session test process failed: '
+                . $errors);
         }
         $results = [];
-        foreach (json_decode($output, true, flags: JSON_THROW_ON_ERROR) as $message => $passed) {
+        foreach (
+            json_decode(
+                $output,
+                true,
+                flags: JSON_THROW_ON_ERROR
+            ) as $message => $passed
+        ) {
             $results[] = new Result($passed, $message);
         }
         return $results;

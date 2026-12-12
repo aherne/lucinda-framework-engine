@@ -5,25 +5,41 @@ namespace Lucinda\Framework\Persistence\Queries\Throttles;
 use Lucinda\Framework\Persistence\Queries\Query;
 use Lucinda\Framework\Persistence\SqlVendor;
 
-/** Forwards the operation to the implementation for its connection's vendor. @internal */
+/**
+ * Forwards the operation to the implementation for its connection's vendor.
+ *
+ * @internal
+ */
 final class PenalizeAttempt extends Query
 {
+    /**
+     * Vendor-specific query operation selected for this SQL connection
+     */
     private Query $wrapper;
 
     /**
      * Captures the operation inputs and initializes its typed bindings.
      *
-     * @param Lucinda\Framework\Persistence\SqlVendor $vendor Dialect of the connection that will execute this operation.
+     * @param Lucinda\Framework\Persistence\SqlVendor $vendor Dialect of the
+     * connection that will execute this operation.
      * @param string $key Selected column or named parameter identifier.
      * @param int $now Current Unix timestamp used to evaluate expiration.
      * @param int $period Fixed failure-window lifetime in seconds.
      */
-    public function __construct(SqlVendor $vendor, string $key, int $now, int $period)
-    {
+    public function __construct(
+        SqlVendor $vendor,
+        string $key,
+        int $now,
+        int $period
+    ) {
         if ($vendor === SqlVendor::MySQL) {
             $this->wrapper = new PenalizeAttempt\MySQL($key, $now, $period);
         } elseif ($vendor === SqlVendor::PostgreSQL) {
-            $this->wrapper = new PenalizeAttempt\PostgreSQL($key, $now, $period);
+            $this->wrapper = new PenalizeAttempt\PostgreSQL(
+                $key,
+                $now,
+                $period
+            );
         } else {
             $this->wrapper = new PenalizeAttempt\SQLite($key, $now, $period);
         }
@@ -32,7 +48,8 @@ final class PenalizeAttempt extends Query
     /**
      * Renders the operation as SQL with named placeholders.
      *
-     * @return string
+     * @return string Generated SQL statement containing bound-value
+     * placeholders
      */
     public function getSql(): string
     {
@@ -42,7 +59,8 @@ final class PenalizeAttempt extends Query
     /**
      * Returns the named values and SQL types of the wrapped operation.
      *
-     * @return array<string, array{value: mixed, type: \Lucinda\SQL\DataType}> Named bindings.
+     * @return array<string, array{value: mixed, type: \Lucinda\SQL\DataType}>
+     * Named bindings.
      */
     public function getParameters(): array
     {
@@ -52,7 +70,8 @@ final class PenalizeAttempt extends Query
     /**
      * Reports whether this operation returns selected rows.
      *
-     * @return bool
+     * @return bool True when execution returns selected rows; false for a write
+     * operation
      */
     public function isSelection(): bool
     {

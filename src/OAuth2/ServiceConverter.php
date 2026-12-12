@@ -37,7 +37,8 @@ final class ServiceConverter implements DestinationDriver
      *
      * @param string $state State value that the provider must return unchanged
      * @return string Absolute provider authorization URL
-     * @throws \Throwable If the client driver cannot build the authorization URL
+     * @throws \Throwable If the client driver cannot build the authorization
+     * URL
      */
     public function getAuthorizationCodeEndpoint(string $state): string
     {
@@ -47,20 +48,24 @@ final class ServiceConverter implements DestinationDriver
     /**
      * Exchanges an authorization code and extracts its access-token value
      *
-     * @param string $authorizationCode Authorization code returned by the provider
+     * @param string $authorizationCode Authorization code returned by the
+     * provider
      * @return string Provider access token from the client's token response
      * @throws \Throwable If the code exchange or response parsing fails
      */
     public function getAccessToken(string $authorizationCode): string
     {
-        return $this->driver->getAccessToken($authorizationCode)->getAccessToken();
+        return $this->driver->getAccessToken(
+            $authorizationCode
+        )->getAccessToken();
     }
 
     /**
      * Loads and adapts user information from the OAuth2 provider
      *
      * @param string $accessToken Provider access token authorizing the request
-     * @return UserInformation Provider identity in the web-security DAO contract
+     * @return UserInformation Provider identity in the web-security DAO
+     * contract
      * @throws \Throwable If the provider request or response conversion fails
      */
     public function getUserInfo(string $accessToken): UserInformation

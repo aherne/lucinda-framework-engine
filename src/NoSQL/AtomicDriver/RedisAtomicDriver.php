@@ -2,7 +2,7 @@
 
 namespace Lucinda\Framework\NoSQL\AtomicDriver;
 
-use Lucinda\NoSQL\OperationFailedException;
+use Lucinda\NoSQL\Exceptions\OperationFailedException;
 use Lucinda\NoSQL\Vendor\Redis\Driver;
 use Lucinda\Framework\NoSQL\StorageObservation;
 
@@ -92,7 +92,8 @@ final class RedisAtomicDriver extends AbstractAtomicDriver
     /**
      * Returns the backend expression executed for this operation.
      *
-     * @return string
+     * @return string Lua program implementing the atomic Redis record
+     * transition
      */
     private function getExpression(): string
     {

@@ -5,9 +5,16 @@ namespace Lucinda\Framework\Persistence\Queries\Locks\ReleaseLock;
 use Lucinda\Framework\Persistence\Queries\Query;
 use Lucinda\Query\Clause\Fields;
 
-/** Owns the common lifecycle and rendering of a scalar advisory-lock operation. @internal */
+/**
+ * Owns the common lifecycle and rendering of a scalar advisory-lock operation.
+ *
+ * @internal
+ */
 abstract class AbstractQuery extends Query
 {
+    /**
+     * Selected advisory-lock expression and its result-column alias
+     */
     protected Fields $fields;
 
     /**
@@ -43,14 +50,16 @@ abstract class AbstractQuery extends Query
     /**
      * Returns the backend expression executed for this operation.
      *
-     * @return string
+     * @return string SQL expression implementing the vendor-specific
+     * advisory-lock operation
      */
     abstract protected function getExpression(): string;
 
     /**
      * Renders the operation as SQL with named placeholders.
      *
-     * @return string
+     * @return string Generated SQL statement containing bound-value
+     * placeholders
      */
     public function getSql(): string
     {
@@ -60,7 +69,8 @@ abstract class AbstractQuery extends Query
     /**
      * Reports whether this operation returns selected rows.
      *
-     * @return bool
+     * @return bool True when execution returns selected rows; false for a write
+     * operation
      */
     public function isSelection(): bool
     {

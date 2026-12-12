@@ -6,16 +6,8 @@ use Lucinda\Framework\NoSQL\StoredValue;
 use Lucinda\Framework\NoSQL\StoredValueBuilder;
 use Lucinda\UnitTest\Result;
 
-/**
- * Verifies logical record lifetime, safe payloads and exact wire round trips
- */
 final class StoredValueTest
 {
-    /**
-     * Checks logical revisions survive encoding and decoding
-     *
-     * @return Result Revision round-trip assertion
-     */
     public function getVersion(): Result
     {
         $stored = new StoredValue('version', 0.0, false);
@@ -23,11 +15,6 @@ final class StoredValueTest
         return new Result($value->getVersion() === 'version', 'wire revision');
     }
 
-    /**
-     * Checks deadline precision survives encoding and decoding
-     *
-     * @return Result Deadline round-trip assertion
-     */
     public function getExpiresAt(): Result
     {
         $stored = new StoredValue('version', 1234.125, false);
@@ -35,11 +22,6 @@ final class StoredValueTest
         return new Result($value->getExpiresAt() === 1234.125, 'wire deadline');
     }
 
-    /**
-     * Checks binary and typed application values survive the wire format
-     *
-     * @return list<Result> Payload round-trip assertions
-     */
     public function getValue(): array
     {
         $results = [];
@@ -54,11 +36,6 @@ final class StoredValueTest
         return $results;
     }
 
-    /**
-     * Requires expired records and deletion tombstones to be logically absent
-     *
-     * @return list<Result> Logical lifetime assertions
-     */
     public function isLive(): array
     {
         return [
@@ -74,11 +51,6 @@ final class StoredValueTest
         ];
     }
 
-    /**
-     * Rejects invalid metadata and payloads before storage encoding
-     *
-     * @return list<Result> Invalid-value assertions
-     */
     public function validate(): array
     {
         $results = [];
@@ -92,7 +64,9 @@ final class StoredValueTest
             $rejected = false;
             try {
                 $value->validate();
-            } catch (\Lucinda\Framework\NoSQL\RecordValidationException) {
+            } catch (
+                \Lucinda\Framework\Exceptions\NoSQL\RecordValidationException
+            ) {
                 $rejected = true;
             }
             $results[] = new Result($rejected, 'invalid atomic record');
@@ -100,17 +74,14 @@ final class StoredValueTest
         return $results;
     }
 
-    /**
-     * Requires unsupported objects to fail rather than invoke serialization
-     *
-     * @return Result Encoding-boundary assertion
-     */
     public function encode(): Result
     {
         $rejected = false;
         try {
             (new StoredValue('v', 0.0, new \stdClass()))->encode();
-        } catch (\Lucinda\Framework\NoSQL\RecordValidationException) {
+        } catch (
+            \Lucinda\Framework\Exceptions\NoSQL\RecordValidationException
+        ) {
             $rejected = true;
         }
         return new Result($rejected, 'object payload rejected before encoding');

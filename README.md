@@ -1,318 +1,211 @@
 # Lucinda Framework Engine
 
-Lucinda Framework Engine contains the adapters and small runtime services that connect the Lucinda MVC, security, logging, headers, SQL, NoSQL, and OAuth2 packages in a complete application.
-
-- [Request and security integration](#request-and-security-integration)
-- [Session adapter](#session-adapter)
-- [OAuth2 adapters](#oauth2-adapters)
-- [SQL and NoSQL providers](#sql-and-nosql-providers)
-- [HTTP cache validation](#http-cache-validation)
-- [Error reporting](#error-reporting)
-- [Utilities](#utilities)
-- [Failure boundaries](#failure-boundaries)
-- [Development](#development)
-- [License](#license)
+Lucinda Framework Engine joins the Lucinda libraries through typed adapters,
+providers and lifecycle contracts. The project skeleton supplies the concrete
+application policy; the engine supplies reusable integration objects.
 
 Its goals are to:
 
-- normalize MVC requests for the security workflow;
-- adapt OAuth2 client drivers to the provider-neutral security contracts;
-- create SQL connections and NoSQL drivers lazily from environment-specific XML;
-- connect HTTP cache validation and STDERR reporting to application implementations;
-- provide small shared utilities without making the underlying packages depend on one another.
+- configure HTTP, console and error handling through one bootstrap contract;
+- expose lazy, instance-owned connection providers as MVC facets;
+- keep native storage operations inside executors and atomic adapters;
+- share response, security, logging and persistence integration contracts.
 
-Install it with Composer:
+## Basic input and output
 
-```bash
+![Application XML and lifecycle policy enter the engine; providers and adapters
+connect library contracts and return facets, results and
+responses.](docs/diagrams/readme-flow.svg)
+
+| Input | Engine boundary | Output |
+| --- | --- | --- |
+| Root folder and application policy | `Bootstrap` | Configured front controllers |
+| Parsed SQL / NoSQL XML | Connection providers | Reused connections or adapters |
+| Generated operations and injected storage | Persistence executors | Typed read/write results |
+| MVC session | `Session` | Web Security session implementation |
+| HTTP request and rendered body | `AbstractCacheable` | Cache metadata |
+| Error classification and throwable | `AbstractReporter` | Selected log output |
+
+## Installation
+
+```sh
 composer require lucinda/framework-engine
 ```
 
-It requires PHP 8.5 or newer and SimpleXML. Individual integrations may also require the PHP extension used by their selected SQL or NoSQL driver.
+Requires PHP 8.5 or newer and SimpleXML. Enable extensions required by the
+selected libraries and backend: for example PDO, Redis, Memcached, APCu, cURL,
+OpenSSL or Sodium. See [composer.json](composer.json).
 
-## Request and security integration
+## Bootstrap
 
-`RequestBinder` copies the resolved route, HTTP method, parameters, context path, client address, and optional bearer token from `Lucinda\STDOUT\Request` into `Lucinda\WebSecurity\Request`:
+Extend [Bootstrap](src/Bootstrap.php) to supply the error reporter, emergency
+resolver, display policy, and HTTP/console event registration.
 
-```php
-use Lucinda\Framework\RequestBinder;
-use Lucinda\STDOUT\Request;
-
-$mvcRequest = new Request();
-$securityRequest = (new RequestBinder($mvcRequest, $resolvedRoute))->getResult();
-```
-
-Only an `Authorization` header beginning with `Bearer `, matched case-insensitively, supplies an access token. The prefix is removed and surrounding token whitespace is trimmed. Other authorization schemes result in an empty token.
-
-`LoggingRequestInformation` performs a similar adaptation for `Lucinda\Logging\RequestInformation`. It prefers the current web request and records its route, user agent, and client address. When no valid web request exists, it falls back to the current console route:
+The constructor captures the application root. It does not run a controller.
+Configure STDERR first, then select and run the stdout controller:
 
 ```php
-use Lucinda\Framework\LoggingRequestInformation;
+<?php
 
-$requestInformation = (new LoggingRequestInformation())->getRequestInformation();
-```
+require __DIR__ . '/vendor/autoload.php';
 
-The client address comes directly from the MVC request. Applications deployed behind proxies must apply their trusted-proxy policy before relying on it for security decisions.
+$bootstrap = new App\Bootstrap(__DIR__);
+$bootstrap->handleStderr(
+    'xml/stderr',
+    'xml/stderr/loggers',
+    'xml/stderr/loggers-fatal',
+    'xml/stderr/application'
+);
 
-## Session adapter
-
-`Lucinda\Framework\Session` implements `Lucinda\WebSecurity\Session` by delegating
-to the existing MVC session. It does not configure or start a session:
-
-```php
-// $mvcSession is the configured MVC session supplied by the application.
-if (!$mvcSession->isStarted() && !$mvcSession->start()) {
-    throw new RuntimeException("Unable to start the session");
+if (PHP_SAPI === 'cli') {
+    $bootstrap->handleStdoutConsole('xml/stdout')->run();
+} else {
+    $bootstrap->handleStdoutHttp('xml/stdout')->run();
 }
-$security = new Lucinda\WebSecurity\Wrapper(
-    xml: $xml,
-    request: $securityRequest,
-    session: new Lucinda\Framework\Session($mvcSession)
-);
 ```
 
-MVC owns cookie settings, save handlers and startup. Security owns authentication
-state and idle expiry, and requests ID rotation through the adapter. Rotation
-invalidates the old session ID while retaining data. Clearing empties all session
-data without closing the session. Missing adapters and inactive sessions fail
-explicitly when session persistence is configured. Other security consumers can
-implement the same contract using their own session facilities.
+Here `App\Bootstrap` is the application's concrete subclass. Bootstrap path
+arguments omit `.xml`. `XmlDetector` appends that extension and reports a
+missing or malformed document through `Exceptions\XmlException`.
 
-## OAuth2 adapters
+## Connection providers
 
-`OAuth2\ServiceBinder` converts OAuth2 client drivers into the services expected by Lucinda Web Security:
-
-```php
-use Lucinda\Framework\OAuth2\ServiceBinder;
-
-$services = (new ServiceBinder($oauth2ClientDrivers))->getServices();
-
-$security = new Lucinda\WebSecurity\Wrapper(
-    xml: $xml,
-    request: $securityRequest,
-    oauth2Drivers: $services,
-    oauth2State: $oauth2State,
-    session: new Lucinda\Framework\Session($mvcSession)
-);
-```
-
-Services are keyed by the provider segment of the standard client-driver class name. For example, `Lucinda\OAuth2\Vendor\Google\Driver` becomes `Google`. Registering two drivers that resolve to the same provider name throws `LogicException` instead of silently replacing the first service.
-
-`ServiceConverter` delegates authorization endpoint creation, authorization-code exchange, and user-information retrieval to the client driver. `UserInfoConverter` exposes the resulting identifier, display name, and email through the security DAO contract. Validation of provider responses remains the responsibility of the OAuth2 client package.
-
-## SQL and NoSQL providers
-
-Both providers read the complete application XML document and select the requested environment. Configuration is optional: when the relevant section or environment is absent, the provider remains empty and lookup throws the package-specific lookup exception.
-
-### SQL
+Both providers take one argument: the already selected application
+`SimpleXMLElement`. Neither accepts an environment argument or reads an
+environment-specific XML subtree.
 
 ```xml
-<sql>
-    <production>
+<application>
+    <sql>
         <server
             driver="mysql"
-            host="database.internal"
-            port="3306"
+            host="127.0.0.1"
             username="application"
-            password="secret"
+            password="REPLACE_ME"
             schema="application"
-            charset="utf8mb4"
         />
-    </production>
-</sql>
-```
-
-```php
-use Lucinda\Framework\SqlConnectionProvider;
-
-$provider = new SqlConnectionProvider($xml, "production");
-$connection = $provider->getConnection();
-```
-
-Connections are opened on first access, cached by name, and disconnected during provider destruction. A single server is addressed with the default empty name. Multiple servers require unique, non-empty `name` attributes:
-
-```xml
-<sql>
-    <production>
-        <server name="primary" driver="mysql" host="primary.internal" username="application" />
-        <server name="replica" driver="mysql" host="replica.internal" username="application" />
-    </production>
-</sql>
-```
-
-```php
-$primary = $provider->getConnection("primary");
-$replica = $provider->getConnection("replica");
-```
-
-Duplicate names are rejected during provider construction.
-
-### NoSQL
-
-Supported drivers are `apcu`, `memcached`, and `redis`:
-
-```xml
-<nosql>
-    <production>
-        <server name="" driver="apcu" />
-        <server name="shared" driver="redis" host="cache.internal" />
-    </production>
-</nosql>
+    </sql>
+    <nosql>
+        <server driver="redis" host="127.0.0.1" port="6379" />
+    </nosql>
+</application>
 ```
 
 ```php
 use Lucinda\Framework\NoSqlDriverProvider;
+use Lucinda\Framework\SqlConnectionProvider;
+use Lucinda\Framework\Persistence\NoSqlExecutor;
+use Lucinda\Framework\Persistence\SqlExecutor;
 
-$provider = new NoSqlDriverProvider($xml, "production");
-$localCache = $provider->getDriver();
-$sharedCache = $provider->getDriver("shared");
+$sqlProvider = new SqlConnectionProvider($xml);
+$noSqlProvider = new NoSqlDriverProvider($xml);
+
+$sql = new SqlExecutor($sqlProvider->getConnection());
+$noSql = new NoSqlExecutor(
+    $noSqlProvider->getAtomicDriver(),
+    'my-application:'
+);
 ```
 
-Drivers are created on first access and cached. Server-backed drivers connect lazily and disconnect during provider destruction. APCu is process-local and does not use a server connection, so an explicitly empty name is valid when it represents the default local cache. Duplicate names are rejected.
+Connections and drivers are created on first lookup and retained by their
+provider. A missing section yields an empty provider; a present section requires
+a server. A single server uses the empty lookup name. Multiple servers require
+unique names; SQL names must be nonempty.
 
-## HTTP cache validation
-
-Applications declare an `AbstractCacheable` implementation on their `headers` element:
-
-```xml
-<headers cacheable="App\Http\ArticleCacheable" />
-```
-
-The implementation calculates its Last-Modified timestamp and ETag from the request and response supplied by the engine:
-
-```php
-use Lucinda\Framework\AbstractCacheable;
-
-final class ArticleCacheable extends AbstractCacheable
-{
-    protected function setTime(): void
-    {
-        $this->lastModifiedTime = 1700000000;
-    }
-
-    protected function setEtag(): void
-    {
-        $this->etag = sha1(
-            $this->request->getURI()->getPage()."#".$this->lastModifiedTime
-        );
-    }
-}
-```
-
-The base constructor is final. Implementations initialize cache values only through `setTime()` and `setEtag()`; `setTime()` always runs first. `CacheableFinder` validates that the configured class extends `AbstractCacheable` and returns its initialized `Lucinda\Headers\Cacheable` instance.
-
-## Error reporting
-
-`AbstractReporter` maps STDERR error types to logging severity:
-
-| Error type | Logger method |
+| Provider method | Result |
 | --- | --- |
-| `SERVER` | `emergency()` |
-| `SYNTAX` | `alert()` |
-| `LOGICAL` | `critical()` |
-| `CLIENT` or unclassified | `error()` |
-| `NONE` | Not logged |
+| `SqlConnectionProvider->getConnection($name = '')` | SQL library connection |
+| `NoSqlDriverProvider->getDriver($name = '')` | Ordinary NoSQL library driver |
+| `NoSqlDriverProvider->getAtomicDriver($name = '')` | Framework atomic adapter |
 
-Applications provide the logger and may decide that selected error types should not be logged:
+Redis, Valkey, Memcached and APCu atomic adapters live under
+[src/NoSQL](src/NoSQL). Valkey uses the Redis protocol adapter. APCu shares
+state within its cache domain and does not coordinate separate application
+servers.
 
-```php
-use Lucinda\Framework\AbstractReporter;
-use Lucinda\Logging\Logger;
-use Lucinda\STDERR\ErrorType;
+Project data-source listeners publish these providers as facets. Register those
+listeners before dependent consumers. MVC's injector requires a registered facet
+even when the constructor parameter is nullable or has a default value; publish
+an empty provider when the integration is optional.
 
-final class FileReporter extends AbstractReporter
-{
-    protected function isLoggable(ErrorType $errorType): bool
-    {
-        return $errorType !== ErrorType::CLIENT;
-    }
+## Persistence boundaries
 
-    protected function getLogger(): Logger
-    {
-        return new App\Logging\FileLogger($this->xml);
-    }
-}
-```
+`SqlExecutor` requires a `Lucinda\SQL\Connection`. It prepares generated
+`Persistence\Queries\Query` operations, binds their explicit types and returns
+`Persistence\Results\Read` or `Write`. Coordinators call `begin()`, `commit()`
+and `rollback()` explicitly on the shared executor.
 
-`NONE` represents handled exceptional control flow rather than a reportable failure. The logging decision is made before constructing the logger.
+`NoSqlExecutor` requires a `NoSQL\AtomicDriver`. Its optional second constructor
+argument is a key prefix; otherwise it reads `PERSISTENCE_NAMESPACE` and falls
+back to `framework:`. Executors do not load XML or discover NoSQL storage
+through a registry.
 
-## Utilities
+`AtomicDriver` exposes versioned reads, compare-and-swap and compare-and-delete.
+An unsuccessful comparison returns `false` so the owning operation can retry or
+reject a stale owner. Native atomicity belongs to the backend adapter.
 
-### JSON
+Cohesive operation objects own session leases, throttling windows, migration
+ledgers and representation retention. Session lease metadata and payload share
+one atomically replaced record. Stale owners cannot write, renew or delete a
+successor's lease. SQL session storage and its default lock must share a
+connection; the supplied lock supports MySQL and PostgreSQL.
 
-`Json` wraps native JSON processing with exception-based failures:
+See the skeleton's persistence guide for application DAO contracts and schema
+installation. This package does not install application databases.
 
-```php
-use Lucinda\Framework\Json;
+## Other integration contracts
 
-$json = new Json();
-$encoded = $json->encode(["message" => "Bună ziua"]);
-$decoded = $json->decode($encoded);
-```
+- `Session` adapts an already owned MVC session to `Lucinda\WebSecurity\Session`.
+  The consumer configures and starts it before security runs.
+- `AbstractCacheable` has a final constructor taking a request and response
+  bytes. Subclasses supply timestamp and ETag initialization. A subclass
+  needing a later-injected dependency must defer dependent work until injection.
+- `AbstractReporter` subclasses implement `isLoggable(ErrorType)` and
+  `getLogger(ErrorType): Logger`. The classification is supplied to both.
+- `LoggingRequestInformation` collects HTTP or console request metadata for
+  the logging API.
+- `Json` is an instance encoder/decoder. Invalid input raises
+  `Exceptions\Json\EncodingException` or `DecodingException`; decoding returns
+  associative data and preserves oversized integers as strings.
+- `ServiceRegistry` remains an existing process-wide compatibility registry.
+  Missing lookup raises `Exceptions\ServiceNotFoundException`. Explicitly
+  injected storage is the persistence integration described above.
 
-Encoding preserves Unicode. Decoding returns associative arrays and preserves integer literals outside PHP's integer range as strings. Malformed documents and unencodable values throw `JsonException`.
+## Exceptions
 
-### Service registry
+Owned exceptions are grouped under `Lucinda\Framework\Exceptions`, preserving
+the component hierarchy.
 
-`ServiceRegistry` stores process-wide service objects by identifier:
-
-```php
-use Lucinda\Framework\ServiceRegistry;
-
-ServiceRegistry::set("mailer", $mailer);
-$mailer = ServiceRegistry::get("mailer");
-
-ServiceRegistry::clear("mailer");
-ServiceRegistry::clear();
-```
-
-Setting an existing identifier replaces its value. Looking up an unknown identifier throws `RuntimeException`. Long-running workers should clear request-scoped services explicitly.
-
-## Failure boundaries
-
-| Component | Failure behavior |
+| Family | Meaning |
 | --- | --- |
-| `CacheableFinder` | Throws `Lucinda\MVC\ConfigurationException` for a missing or incompatible cacheable class. |
-| `SqlConnectionProvider` | Throws SQL configuration, lookup, or connection exceptions. |
-| `NoSqlDriverProvider` | Throws NoSQL configuration or connection exceptions. |
-| OAuth2 adapters | Propagate client-driver failures; duplicate providers throw `LogicException`. |
-| `Json` | Throws native `JsonException`. |
-| `ServiceRegistry` | Throws `RuntimeException` for an unknown identifier. |
+| `XmlException` / `ConfigurationException` | Missing or invalid application settings |
+| `ServiceNotFoundException` | Compatibility service lookup failed |
+| `RandomGenerationException` | Required random bytes could not be generated |
+| `Json\*` | Encoding or decoding failed |
+| `OAuth2\*` | Integration configuration or state persistence failed |
+| `NoSQL\*` | Atomic operation or stored-record validation failed |
+| `Persistence\*` | Query, result, transaction, encryption or backend failure |
+| `Persistence\Locking\*` | Lock timeout, state or ownership failure |
 
-Do not convert infrastructure or adapter failures into successful requests. Handle them at the corresponding application boundary.
+Connection providers can also propagate the selected SQL or NoSQL library's
+named exceptions. Error routes must use fully qualified names, including
+`Exceptions`. See [src/Exceptions](src/Exceptions) for concrete types.
 
 ## Development
 
-Install dependencies and run the test suite:
-
-```bash
+```sh
 composer install
 php test.php
 ```
 
-From Windows, run PHP through WSL:
+Test classes mirror `src/` in `tests/`. Documented helpers, integration fixtures
+and shared test bases use `Test\Lucinda\Framework\Support` in `tests_support/`.
+Static fixtures and runner configuration live in `tests_config/`.
 
-```powershell
-wsl -d Ubuntu --cd /home/aherne/framework/framework-engine php test.php
-```
-
-Most tests use local fixtures and test doubles. Atomic NoSQL tests require
-the PHP redis, memcached and apcu extensions, plus the redis-server and
-memcached executables. They start private servers on temporary loopback ports
-and verify the server process before accessing data. APCu runs in a child PHP
-runtime with apc.enable_cli enabled, so the parent CLI configuration needs no
-change. No application cache endpoint or database is used.
-
-SQL tests require the PHP pdo_mysql extension and a MySQL server installation.
-The fixture finds `mysqld` through `PATH`, with `/usr/sbin/mysqld` as a Linux
-fallback. On macOS, ensure the MySQL bin directory is on `PATH` (for example,
-`/opt/homebrew/bin` for Homebrew on Apple Silicon). It initializes a private
-temporary schema and starts its own server using a Unix socket with networking
-disabled. The server and its files are removed when the PHP process exits.
-
-The atomic tests are compatible with the normal php test.php runner and run
-the shared contract for Redis, Memcached and APCu. The Valkey driver is checked
-against a private Redis-protocol endpoint. Server processes are terminated
-when their test sessions close.
+Storage fixtures use isolated test databases and private backend processes.
+Review [tests_support](tests_support) before enabling integration tests; do not
+substitute application endpoints. APCu checks must share the intended cache
+domain.
 
 ## License
 

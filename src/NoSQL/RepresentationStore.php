@@ -2,8 +2,9 @@
 
 namespace Lucinda\Framework\NoSQL;
 
-use Lucinda\Framework\Persistence\ContentionException;
-use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Exceptions\NoSQL\RecordValidationException;
+use Lucinda\Framework\Exceptions\Persistence\ContentionException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
 use Lucinda\Framework\Persistence\Builders\Row;
 use Lucinda\Framework\Persistence\Queries\ParametersValidator;
 use Lucinda\Framework\Persistence\NoSqlExecutor;

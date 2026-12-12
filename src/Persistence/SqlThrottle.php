@@ -2,7 +2,7 @@
 
 namespace Lucinda\Framework\Persistence;
 
-use Lucinda\Framework\ConfigurationException;
+use Lucinda\Framework\Exceptions\ConfigurationException;
 use Lucinda\Framework\Persistence\ThrottleBucket;
 use Lucinda\Framework\Persistence\Queries\Throttles\DeleteExpiredWindows;
 use Lucinda\Framework\Persistence\Queries\Throttles\FindBlockedWindow;
@@ -92,7 +92,7 @@ final class SqlThrottle
             time(),
             $this->limit
         );
-        return $this->sql->read($query)->toValue(DataType::BOOLEAN)===true;
+        return $this->sql->read($query)->toValue(DataType::BOOLEAN) === true;
     }
 
     /**

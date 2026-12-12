@@ -11,7 +11,8 @@ final class PostgreSQL extends AbstractQuery
     /**
      * Creates the insertion builder for this SQL vendor.
      *
-     * @return Lucinda\Query\Insert
+     * @return Lucinda\Query\Insert Resolved create insert produced by this
+     * postgre sql
      */
     protected function createInsert(): Insert
     {

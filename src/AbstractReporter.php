@@ -19,18 +19,26 @@ use Lucinda\STDERR\ErrorReporter;
 abstract class AbstractReporter implements ErrorReporter
 {
     /**
-     * Reports the current STDERR exception at the severity matching its error type
+     * Reports the current STDERR exception at the severity matching its error
+     * type
      *
-     * ErrorType::SERVER maps to emergency, SYNTAX to alert, LOGICAL to critical,
-     * CLIENT maps to error and INTERNAL maps to emergency. NONE emits no entry.
-     * An INTERNAL failure also logs its preceding exception when one is supplied.
+     * ErrorType::SERVER maps to emergency, SYNTAX to alert, LOGICAL to
+     * critical, CLIENT maps to error and INTERNAL maps to emergency. NONE emits
+     * no entry. An INTERNAL failure also logs its preceding exception when one
+     * is supplied.
      *
-     * @param Lucinda\STDERR\ErrorType $errorType Value supplied by the caller.
-     * @param Throwable $error Value supplied by the caller.
-     * @param ?Throwable $previous Value supplied by the caller.
-     * @return void
+     * @param Lucinda\STDERR\ErrorType $errorType Classification determining
+     * reporting severity and handling policy
+     * @param Throwable $error Current failure passed to the error reporter
+     * @param ?Throwable $previous Original failure preceding the current
+     * reporting failure
+     * @return void No return value
      */
-    public function report(ErrorType $errorType, \Throwable $error, ?\Throwable $previous = null): void {
+    public function report(
+        ErrorType $errorType,
+        \Throwable $error,
+        ?\Throwable $previous = null
+    ): void {
         if (!$this->isLoggable($errorType)) {
             return;
         }
@@ -46,24 +54,28 @@ abstract class AbstractReporter implements ErrorReporter
             ErrorType::INTERNAL => $logger->emergency($error)
         };
 
-        if ($errorType === ErrorType::INTERNAL && $previous!==null) {
+        if ($errorType === ErrorType::INTERNAL && $previous !== null) {
             $logger->emergency($previous);
         }
     }
 
     /**
-     * Checks if an ErrorType is suitable for logging (policy to be decided by the extender)
-     * 
-     * @param ErrorType $errorType
-     * @return bool
+     * Checks if an ErrorType is suitable for logging (policy to be decided by
+     * the extender)
+     *
+     * @param ErrorType $errorType Classification determining reporting severity
+     * and handling policy
+     * @return bool True when loggable holds for the current state
      */
     abstract protected function isLoggable(ErrorType $errorType): bool;
 
     /**
      * Gets the application logger used to persist the current failure
      *
-     * @param ErrorType $errorType
-     * @return Logger Configured logger implementation for the desired output medium
+     * @param ErrorType $errorType Classification determining reporting severity
+     * and handling policy
+     * @return Logger Configured logger implementation for the desired output
+     * medium
      */
     abstract protected function getLogger(ErrorType $errorType): Logger;
 }

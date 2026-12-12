@@ -4,7 +4,6 @@ namespace Test\Lucinda\Framework\Persistence\Locking;
 
 use Test\Lucinda\Framework\Support\AtomicTestSession;
 
-/** Runs persistence invariants against an isolated APCu worker. */
 final class NoSqlLockTest
 {
     private AtomicTestSession $session;

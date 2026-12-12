@@ -22,7 +22,8 @@ abstract class AbstractQuery extends Query
         $this->statement = $this->createInsert();
         $this->setColumns();
         $this->setValues();
-        // MySQL evaluates assignments in order, so update attempts before expiry.
+        // MySQL evaluates assignments in order, so update attempts before
+        // expiry.
         $this->setConflictUpdate([
             'attempts' => $this->getExpressionAttempts(),
             'expires' => $this->getExpressionExpires()
@@ -78,9 +79,11 @@ abstract class AbstractQuery extends Query
     }
 
     /**
-     * Resets expired counters or increments live counters up to the storage cap.
+     * Resets expired counters or increments live counters up to the storage
+     * cap.
      *
-     * @return string
+     * @return string SQL expression incrementing the current throttling attempt
+     * count
      */
     private function getExpressionAttempts(): string
     {
@@ -92,7 +95,7 @@ abstract class AbstractQuery extends Query
     /**
      * Resets expired deadlines without extending live failure windows.
      *
-     * @return string
+     * @return string SQL expression extending or replacing the throttle expiry
      */
     private function getExpressionExpires(): string
     {
@@ -103,7 +106,8 @@ abstract class AbstractQuery extends Query
     /**
      * Creates the insertion builder for this SQL vendor.
      *
-     * @return Lucinda\Query\Insert
+     * @return Lucinda\Query\Insert Resolved create insert produced by this
+     * abstract query
      */
     abstract protected function createInsert(): Insert;
 

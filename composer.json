@@ -12,18 +12,15 @@
         }
     ],
     "autoload": {
-    	"psr-4": {
-        	"Lucinda\\Framework\\": "src/",
-        	"Test\\Lucinda\\Framework\\": "tests/"
-            
-    	}
-    },
-    "autoload-dev": {
-        "classmap": ["test-support/"]
+        "psr-4": {
+            "Lucinda\\Framework\\": "src/",
+            "Test\\Lucinda\\Framework\\": "tests/",
+            "Test\\Lucinda\\Framework\\Support\\": "tests_support/"
+        }
     },
     "require": {
         "php": "^8.5",
-        "ext-simplexml": "*",  
+        "ext-simplexml": "*",
         "lucinda/logging": "~5.0",
         "lucinda/oauth2-client": "~5.0",
         "lucinda/security": "~5.0",

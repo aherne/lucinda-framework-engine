@@ -2,11 +2,12 @@
 
 namespace Lucinda\Framework;
 
+use Lucinda\SQL\Exceptions\ConnectionException;
 use Lucinda\MVC\Facet;
-use Lucinda\SQL\ConfigurationException;
+use Lucinda\SQL\Exceptions\ConfigurationException;
 use Lucinda\SQL\Connection;
 use Lucinda\SQL\DataSource;
-use Lucinda\SQL\Exception;
+use Lucinda\SQL\Exceptions\Exception;
 
 /**
  * Provides lazy SQL connections from environment-specific XML
@@ -19,7 +20,10 @@ use Lucinda\SQL\Exception;
 final class SqlConnectionProvider implements Facet
 {
     /**
-     * @var array<string,DataSource> Configured data sources keyed by server name
+     * SQL connection definitions indexed by configured server name
+     *
+     * @var array<string, DataSource> Configured data sources keyed by server
+     * name
      */
     private array $dataSources = [];
 
@@ -34,8 +38,10 @@ final class SqlConnectionProvider implements Facet
      * An environment without an `sql` configuration is accepted and leaves the
      * provider empty.
      *
-     * @param \SimpleXMLElement $xml Application XML containing the `sql` section
-     * @throws ConfigurationException If the environment has no server or contains an invalid server definition
+     * @param \SimpleXMLElement $xml Application XML containing the `sql`
+     * section
+     * @throws ConfigurationException If the environment has no server or
+     * contains an invalid server definition
      */
     public function __construct(\SimpleXMLElement $xml)
     {
@@ -55,16 +61,17 @@ final class SqlConnectionProvider implements Facet
      * Successfully opened connections are cached and reused for subsequent
      * requests with the same name.
      *
-     * @param string $serverName Configured server name, or an empty string for a single unnamed server
+     * @param string $serverName Configured server name, or an empty string for
+     * a single unnamed server
      * @return Connection Cached or newly opened SQL connection
      * @throws Exception If no data source exists under the requested name
-     * @throws \Lucinda\SQL\ConnectionException If the connection cannot be established
+     * @throws ConnectionException If the connection cannot be established
      */
     public function getConnection(string $serverName = ""): Connection
     {
         if (!isset($this->connections[$serverName])) {
             if (!isset($this->dataSources[$serverName])) {
-                throw new Exception("Datasource not set for: ".$serverName);
+                throw new Exception("Datasource not set for: " . $serverName);
             }
             $connection = new Connection();
             $connection->connect($this->dataSources[$serverName]);
@@ -81,7 +88,8 @@ final class SqlConnectionProvider implements Facet
      *
      * @param \SimpleXMLElement $xml Selected environment's `sql` element
      * @return array<string,DataSource> Data sources keyed by their lookup names
-     * @throws ConfigurationException If a named server has no name or a server definition is invalid
+     * @throws ConfigurationException If a named server has no name or a server
+     * definition is invalid
      */
     private function getDataSources(\SimpleXMLElement $xml): array
     {
@@ -91,10 +99,15 @@ final class SqlConnectionProvider implements Facet
             foreach ($xml["server"] as $element) {
                 $name = (string) $element["name"];
                 if (!$name) {
-                    throw new ConfigurationException("Attribute 'name' is mandatory for 'server' tag");
+                    throw new ConfigurationException(
+                        "Attribute 'name' is mandatory for 'server' tag"
+                    );
                 }
                 if (isset($output[$name])) {
-                    throw new ConfigurationException("A 'server' tag with the same 'name' attribute already exists");
+                    throw new ConfigurationException(
+                        "A 'server' tag with the same 'name' attribute " .
+                            "already exists"
+                    );
                 }
                 $output[$name] = new DataSource($element);
             }

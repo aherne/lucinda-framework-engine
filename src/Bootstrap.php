@@ -85,15 +85,14 @@ abstract class Bootstrap
      * application root, without its extension
      * @return void
      */
-    public final function handleStderr(
+    final public function handleStderr(
         string $mainXml,
         string $loggersXmlPath,
         string $loggersFatalXmlPath,
         string $applicationXmlPath
-    ): void
-    {
+    ): void {
         new FrontControllerSTDERR(
-            $this->rootFolder."/".$mainXml.".xml", 
+            $this->rootFolder . "/" . $mainXml . ".xml",
             $this->rootFolder,
             $this->getErrorReporter($loggersXmlPath, $loggersFatalXmlPath),
             $this->getFatalErrorResolver($applicationXmlPath),
@@ -121,14 +120,13 @@ abstract class Bootstrap
      * root, without its extension
      * @return FrontControllerHttp Configured controller awaiting run()
      */
-    public final function handleStdoutHttp(
+    final public function handleStdoutHttp(
         string $mainXml,
-    ): FrontControllerHttp
-    {
+    ): FrontControllerHttp {
         $eventScheduler = new EventScheduler();
         $this->setupStdoutHttpEvents($eventScheduler);
         return new FrontControllerHttp(
-            $this->rootFolder."/".$mainXml.".xml",
+            $this->rootFolder . "/" . $mainXml . ".xml",
             $eventScheduler
         );
     }
@@ -153,14 +151,13 @@ abstract class Bootstrap
      * root, without its extension
      * @return FrontControllerConsole Configured controller awaiting run()
      */
-    public final function handleStdoutConsole(
+    final public function handleStdoutConsole(
         string $mainXml,
-    ): FrontControllerConsole
-    {
+    ): FrontControllerConsole {
         $eventScheduler = new EventScheduler();
         $this->setupStdoutConsoleEvents($eventScheduler);
         return new FrontControllerConsole(
-            $this->rootFolder."/".$mainXml.".xml",
+            $this->rootFolder . "/" . $mainXml . ".xml",
             $eventScheduler
         );
     }

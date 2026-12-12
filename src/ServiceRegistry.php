@@ -2,6 +2,8 @@
 
 namespace Lucinda\Framework;
 
+use Lucinda\Framework\Exceptions\ServiceNotFoundException;
+
 /**
  * Stores application service objects under process-wide identifiers
  *
@@ -38,7 +40,9 @@ final class ServiceRegistry
     public static function get(string $id): object
     {
         if (!isset(self::$services[$id])) {
-            throw new ServiceNotFoundException("Service not registered: ".$id);
+            throw new ServiceNotFoundException(
+                "Service not registered: " . $id
+            );
         }
         return self::$services[$id];
     }
