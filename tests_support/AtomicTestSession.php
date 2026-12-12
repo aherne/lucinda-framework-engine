@@ -48,9 +48,17 @@ final class AtomicTestSession
         if (is_resource($this->process)) {
             return;
         }
-        $autoload = (new \Test\Lucinda\UnitTest\Support\AutoloadLocator(
-            __DIR__
-        ))->getPath();
+        $directory = __DIR__;
+        while (!is_file($directory . '/vendor/autoload.php')) {
+            $parent = dirname($directory);
+            if ($parent === $directory) {
+                throw new \Lucinda\Framework\Exceptions\ConfigurationException(
+                    'Composer autoloader not found'
+                );
+            }
+            $directory = $parent;
+        }
+        $autoload = $directory . '/vendor/autoload.php';
         $this->process = proc_open([
             PHP_BINARY,
             '-d',
