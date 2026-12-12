@@ -34,6 +34,6 @@
         "lucinda/queries": "^4.0"
     },
     "require-dev": {
-        "lucinda/unit-testing": "^2.0"
+        "lucinda/unit-testing": "^3.0"
     }
 }
